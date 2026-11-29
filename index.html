@@ -104,15 +104,25 @@
     .hidden { display: none !important; }
     .flex { display: flex; }
     .screen { display: none; }
-    .screen.active { display: block; animation: screenSlideIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .screen.active { display: block; animation: screenSlideIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
     .sub-view { display: none; }
-    .sub-view.active { display: block; animation: panelFadeIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) both; }
-    .admin-panel { animation: panelFadeIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) both; }
-    .modal-pop { animation: modalPop 0.24s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+    .sub-view.active { display: block; animation: panelFadeIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+    .admin-panel { animation: panelFadeIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+    .modal-pop { animation: modalPop 0.22s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 
-    @keyframes screenSlideIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
-    @keyframes panelFadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-    @keyframes modalPop { from { opacity: 0; transform: scale(0.92) translateY(10px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    @keyframes screenSlideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes panelFadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes modalPop { from { opacity: 0; transform: scale(0.94) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+
+    .tview-btn { position: relative; transition: color 0.2s ease, transform 0.15s ease; }
+    .tview-btn.nav-active::before {
+      content: ''; position: absolute; top: 0; left: 24%; right: 24%; height: 3px;
+      border-radius: 0 0 6px 6px; background: #2C64A8; box-shadow: 0 2px 10px rgba(44,100,168,0.65);
+    }
+    #teacher-bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 45;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
     @keyframes pulseBlue { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.42; transform: scale(1.25); } }
     @keyframes scanLaser { 0%, 100% { top: 12%; } 50% { top: 84%; } }
     @keyframes spinOnce { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
@@ -341,7 +351,7 @@
   </main>
 
   <!-- SCREEN 2: TEACHER MAIN APP (With 3 Clean Bottom-Nav Views: Scanner, Students, Settings) -->
-  <main id="screen-teacher" class="screen max-w-lg mx-auto px-4 py-5 space-y-5">
+  <main id="screen-teacher" class="screen max-w-lg mx-auto px-4 pt-5 pb-28 space-y-5">
     <!-- SUB-VIEW 2A: SCANNER & ACTIVE SESSIONS -->
     <div id="tview-scanner" class="sub-view active space-y-5">
       <div class="glass-card rounded-2xl p-4 flex items-center justify-between">
@@ -473,24 +483,25 @@
       </div>
     </div>
 
-    <!-- Bottom Navigation Bar (Native Android Feel) -->
-    <nav class="fixed bottom-0 left-0 right-0 z-40 hy-bottom-nav backdrop-blur-xl">
-      <div class="max-w-lg mx-auto grid grid-cols-3 h-16">
-        <button type="button" data-tview="scanner" class="tview-btn flex flex-col items-center justify-center gap-1 text-[#6E9BD6] font-extrabold text-[11px]">
-          <i data-lucide="scan-line" class="w-5 h-5"></i>
-          <span>المسح والمؤقت</span>
-        </button>
-        <button type="button" data-tview="students" class="tview-btn flex flex-col items-center justify-center gap-1 hy-text-muted font-bold text-[11px]">
-          <i data-lucide="users" class="w-5 h-5"></i>
-          <span>الطلاب</span>
-        </button>
-        <button type="button" data-tview="settings" class="tview-btn flex flex-col items-center justify-center gap-1 hy-text-muted font-bold text-[11px]">
-          <i data-lucide="settings" class="w-5 h-5"></i>
-          <span>الإعدادات</span>
-        </button>
-      </div>
-    </nav>
   </main>
+
+  <!-- Fixed Bottom Navigation Bar (Direct child of body so it NEVER floats up!) -->
+  <nav id="teacher-bottom-nav" class="hidden hy-bottom-nav backdrop-blur-xl shadow-2xl">
+    <div class="max-w-lg mx-auto grid grid-cols-3 h-16">
+      <button type="button" data-tview="scanner" class="tview-btn nav-active flex flex-col items-center justify-center gap-1 text-[#6E9BD6] font-extrabold text-[11px]">
+        <i data-lucide="scan-line" class="w-5 h-5"></i>
+        <span>المسح والمؤقت</span>
+      </button>
+      <button type="button" data-tview="students" class="tview-btn flex flex-col items-center justify-center gap-1 hy-text-muted font-bold text-[11px]">
+        <i data-lucide="users" class="w-5 h-5"></i>
+        <span>الطلاب</span>
+      </button>
+      <button type="button" data-tview="settings" class="tview-btn flex flex-col items-center justify-center gap-1 hy-text-muted font-bold text-[11px]">
+        <i data-lucide="settings" class="w-5 h-5"></i>
+        <span>الإعدادات</span>
+      </button>
+    </div>
+  </nav>
 
   <!-- SCREEN 3: DIRECTOR PANEL -->
   <main id="screen-admin" class="screen max-w-4xl mx-auto px-4 py-5 space-y-5">
@@ -895,8 +906,14 @@
       document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
       const el = document.getElementById(`screen-${name}`);
       if (el) el.classList.add('active');
+      const bnav = document.getElementById('teacher-bottom-nav');
+      if (bnav) {
+        if (name === 'teacher') bnav.classList.remove('hidden');
+        else bnav.classList.add('hidden');
+      }
       if (persist) { state.activeScreen = name; saveState(); }
       if (name !== 'teacher') stopCamera();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       renderAll();
     }
 
@@ -908,14 +925,15 @@
       if (target) target.classList.add('active');
       document.querySelectorAll('.tview-btn').forEach(b => {
         if (b.getAttribute('data-tview') === viewName) {
-          b.classList.add('text-[#6E9BD6]', 'font-extrabold');
+          b.classList.add('nav-active', 'text-[#6E9BD6]', 'font-extrabold');
           b.classList.remove('hy-text-muted', 'font-bold');
         } else {
-          b.classList.remove('text-[#6E9BD6]', 'font-extrabold');
+          b.classList.remove('nav-active', 'text-[#6E9BD6]', 'font-extrabold');
           b.classList.add('hy-text-muted', 'font-bold');
         }
       });
       if (viewName !== 'scanner') stopCamera();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function setAdminTab(tabName) {
