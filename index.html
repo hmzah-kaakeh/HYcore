@@ -562,7 +562,59 @@
 
   <script>
     const STORAGE_KEY = 'hycore_teacher_qr_v4';
-    const APPS_SCRIPT_CODE = `function doPost(e) {
+    const APPS_SCRIPT_CODE = `function doGet(e) {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sSh = ss.getSheetByName('الطلاب_والأسعار');
+    var tSh = ss.getSheetByName('الأساتذة');
+    var students = [];
+    if (sSh) {
+      var sRows = sSh.getDataRange().getValues();
+      for (var i = 1; i < sRows.length; i++) {
+        var id = String(sRows[i][0] || '').trim();
+        var name = String(sRows[i][1] || '').trim();
+        if (!id || !name) continue;
+        students.push({
+          id: id,
+          name: name,
+          rates: {
+            'متابعة': Number(sRows[i][2]) || 20000,
+            'رياضيات': Number(sRows[i][3]) || 35000,
+            'فيزياء': Number(sRows[i][4]) || 35000,
+            'إنجليزي': Number(sRows[i][5]) || 30000,
+            'عربي': Number(sRows[i][6]) || 25000
+          }
+        });
+      }
+    }
+    var teachers = [];
+    if (tSh) {
+      var tRows = tSh.getDataRange().getValues();
+      for (var j = 1; j < tRows.length; j++) {
+        var tid = String(tRows[j][0] || '').trim();
+        var tname = String(tRows[j][1] || '').trim();
+        if (!tid || !tname || tid === 'الإجمالي') continue;
+        teachers.push({
+          id: tid,
+          name: tname,
+          subject: String(tRows[j][2] || 'عام').trim(),
+          followRate: Number(tRows[j][3]) || 12000,
+          sciRate: Number(tRows[j][4]) || 20000
+        });
+      }
+    }
+    return ContentService.createTextOutput(JSON.stringify({
+      status: 'ok',
+      students: students,
+      teachers: teachers
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: 'error', msg: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function doPost(e) {
   try {
     var d = JSON.parse(e.postData.contents);
     var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -585,6 +637,20 @@
       } else {
         sh.getRange(rIdx, 8).setValue(d.checkOut || '');
       }
+      return ContentService.createTextOutput(JSON.stringify({ status: 'ok' })).setMimeType(ContentService.MimeType.JSON);
+    }
+    if (d.action === 'sync_student') {
+      var sSh = ss.getSheetByName('الطلاب_والأسعار');
+      var sRows = sSh.getDataRange().getValues();
+      var rowIdx = -1;
+      for (var k = 1; k < sRows.length; k++) {
+        if (String(sRows[k][0]).trim() === String(d.id).trim()) { rowIdx = k + 1; break; }
+      }
+      if (rowIdx === -1) rowIdx = sSh.getLastRow() + 1;
+      sSh.getRange(rowIdx, 1, 1, 7).setValues([[
+        d.id, d.name, d.rates['متابعة'], d.rates['رياضيات'], d.rates['فيزياء'], d.rates['إنجليزي'], d.rates['عربي']
+      ]]);
+      sSh.getRange(rowIdx, 8).setFormula('=HYPERLINK("https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=" & ENCODEURL(A' + rowIdx + '), "عرض رمز QR 🔗")');
       return ContentService.createTextOutput(JSON.stringify({ status: 'ok' })).setMimeType(ContentService.MimeType.JSON);
     }
     if (d.action === 'sync_teacher') {
@@ -750,6 +816,32 @@
       } catch (e) {
         return false;
       }
+    }
+
+    async function pullFromSheet(showFeedback = false) {
+      const url = (state.webhookUrl || '').trim();
+      if (!url || !url.startsWith('https://') || navigator.onLine === false) return false;
+      try {
+        const res = await fetch(url, { method: 'GET', redirect: 'follow' });
+        const data = await res.json();
+        if (data && data.status === 'ok') {
+          if (Array.isArray(data.students) && data.students.length) {
+            state.students = data.students;
+          }
+          if (Array.isArray(data.teachers) && data.teachers.length) {
+            const oldPassMap = {};
+            state.teachers.forEach(t => { oldPassMap[t.id] = t.password || ''; });
+            state.teachers = data.teachers.map(t => ({ ...t, password: oldPassMap[t.id] || '' }));
+          }
+          saveState();
+          renderAll();
+          if (showFeedback) toast('تم سحب أحدث أسماء الطلاب والأسعار من Google Sheet');
+          return true;
+        }
+      } catch (e) {
+        if (showFeedback) toast('تأكد من تحديث كود Apps Script ونشر إصدار جديد (New deployment) ليتم سحب الأسماء.');
+      }
+      return false;
     }
 
     function showScreen(name, persist = true) {
@@ -1235,14 +1327,24 @@
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       }
 
-      // In-Place Refresh Button (reloads data on CURRENT page only!)
-      document.getElementById('refresh-page-btn').addEventListener('click', () => {
+      // Auto-pull latest Students & Teachers from Google Sheet on app open
+      if (state.webhookUrl && navigator.onLine !== false) {
+        pullFromSheet(false);
+      }
+
+      // In-Place Refresh Button (pulls latest names/prices from Google Sheet without leaving current page!)
+      document.getElementById('refresh-page-btn').addEventListener('click', async () => {
         const ic = document.getElementById('refresh-icon');
         ic.classList.add('spin-refresh');
         setTimeout(() => ic.classList.remove('spin-refresh'), 650);
-        state = loadState();
-        renderAll();
-        toast(navigator.onLine ? 'تم تحديث بيانات الصفحة الحالية' : 'تم التحديث محلياً — تحقق من الاتصال بالإنترنت');
+        if (state.webhookUrl && navigator.onLine !== false) {
+          const ok = await pullFromSheet(true);
+          if (!ok) renderAll();
+        } else {
+          state = loadState();
+          renderAll();
+          toast(navigator.onLine ? 'تم تحديث بيانات الصفحة الحالية' : 'أنت غير متصل بالإنترنت');
+        }
       });
 
       // Theme cycle
@@ -1402,7 +1504,7 @@
       document.getElementById('admin-add-student-form').addEventListener('submit', (e) => {
         e.preventDefault();
         const nextId = 'HY-' + String(state.students.length + 1).padStart(3, '0');
-        state.students.push({
+        const newSt = {
           id: nextId,
           name: document.getElementById('st-name').value.trim(),
           rates: {
@@ -1412,10 +1514,12 @@
             إنجليزي: Number(document.getElementById('st-rate-eng').value) || 30000,
             عربي: Number(document.getElementById('st-rate-ar').value) || 25000
           }
-        });
+        };
+        state.students.push(newSt);
         saveState();
         e.target.reset();
-        toast(`تمت إضافة الطالب برمز ${nextId}`);
+        pushToSheet({ action: 'sync_student', ...newSt });
+        toast(`تمت إضافة ${newSt.name} (${nextId}) وإرساله إلى Google Sheet`);
         renderAll();
       });
 
@@ -1436,12 +1540,13 @@
         setTimeout(() => window.print(), 250);
       });
 
-      document.getElementById('webhook-form').addEventListener('submit', (e) => {
+      document.getElementById('webhook-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         state.webhookUrl = document.getElementById('webhook-url-input').value.trim();
         saveState();
         renderAll();
-        toast('تم حفظ رابط المزامنة مع Google Sheet');
+        toast('تم حفظ الرابط — جارٍ سحب أسماء الطلاب من Google Sheet...');
+        await pullFromSheet(true);
       });
       document.getElementById('copy-apps-script-btn').addEventListener('click', async () => {
         try {
