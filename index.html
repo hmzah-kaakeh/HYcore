@@ -204,6 +204,26 @@
         <p id="modal-student-id" class="text-xs hy-text-muted"></p>
       </div>
 
+      <!-- Alarm Timer Duration Selector -->
+      <div class="p-3 rounded-2xl hy-subcard space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold hy-text-accent flex items-center gap-1">
+            <i data-lucide="alarm-clock" class="w-3.5 h-3.5"></i>
+            منبّه انتهاء الجلسة:
+          </span>
+          <span id="selected-alarm-label" class="text-[11px] font-extrabold hy-text-main">60 دقيقة (ساعة)</span>
+        </div>
+        <div class="grid grid-cols-4 gap-1.5" id="alarm-preset-grid">
+          <button type="button" data-alarm-min="60" class="alarm-preset-btn py-1.5 rounded-xl bg-[#2C64A8] text-[#EEF3F9] text-[11px] font-bold">ساعة</button>
+          <button type="button" data-alarm-min="90" class="alarm-preset-btn py-1.5 rounded-xl hy-btn-sec text-[11px] font-bold">ساعة ونص</button>
+          <button type="button" data-alarm-min="120" class="alarm-preset-btn py-1.5 rounded-xl hy-btn-sec text-[11px] font-bold">ساعتين</button>
+          <button type="button" data-alarm-min="0" class="alarm-preset-btn py-1.5 rounded-xl hy-btn-sec text-[11px] font-bold">بدون</button>
+        </div>
+        <div class="flex items-center gap-2 pt-1">
+          <input id="custom-alarm-min" type="number" min="1" max="300" placeholder="أو مدة مخصصة بالدقائق (مثلاً 45 أو 1 للتجربة)" class="flex-1 px-2.5 py-1.5 rounded-xl hy-input text-[11px]" />
+        </div>
+      </div>
+
       <div id="step-choose-type" class="space-y-3">
         <p class="text-xs text-center hy-text-muted font-semibold">اختر نوع الجلسة لبدء المؤقت فوراً:</p>
         <button id="btn-choose-followup" type="button" class="w-full py-4 px-4 rounded-2xl hy-btn-sec hover:bg-[#2C64A8] hover:text-[#EEF3F9] font-bold text-sm flex items-center justify-between transition">
@@ -250,6 +270,28 @@
       </div>
 
       <button id="btn-cancel-session-modal" type="button" class="w-full py-2.5 rounded-xl hy-btn-sec text-xs font-bold transition">إلغاء</button>
+    </div>
+  </div>
+
+
+  <!-- Session Time-Up Alarm Modal -->
+  <div id="alarm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#0B0E13]/88 backdrop-blur-md p-4">
+    <div class="glass-strong modal-pop rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-5 text-center border border-[#6E9BD6]/60 hy-glow">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-[#2C64A8]/30 border border-[#6E9BD6]/50 text-[#6E9BD6] flex items-center justify-center pulse-blue">
+        <i data-lucide="bell-ring" class="w-8 h-8"></i>
+      </div>
+      <div class="space-y-1">
+        <span class="text-xs font-extrabold hy-text-accent">انتهى وقت الجلسة المحدد</span>
+        <h3 id="alarm-student-name" class="text-xl font-black hy-text-main"></h3>
+        <p id="alarm-session-info" class="text-xs hy-text-muted"></p>
+      </div>
+      <div class="space-y-2.5">
+        <button id="alarm-checkout-btn" type="button" class="w-full py-3.5 px-4 rounded-2xl bg-[#2C64A8] hover:bg-[#1B4479] text-[#EEF3F9] font-extrabold text-sm transition hy-glow">إيقاف المنبه وتسجيل خروج الطالب</button>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="alarm-extend-btn" type="button" class="py-2.5 px-3 rounded-xl hy-btn-sec text-xs font-bold">+ تمديد 15 دقيقة</button>
+          <button id="alarm-dismiss-btn" type="button" class="py-2.5 px-3 rounded-xl hy-btn-sec text-xs font-bold">إسكات فقط</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -434,12 +476,18 @@
 
     <!-- Active Sessions for THIS Teacher -->
     <div class="glass-card rounded-3xl p-5 space-y-3">
-      <div class="flex items-center justify-between">
+      <div class="flex items-center justify-between gap-2">
         <h3 class="text-sm font-extrabold hy-text-main flex items-center gap-2">
           <span class="w-2 h-2 rounded-full bg-[#2C64A8] pulse-blue"></span>
           الجلسات الجارية معك الآن
         </h3>
-        <span id="teacher-active-count" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#2C64A8]/25 hy-text-accent">0</span>
+        <div class="flex items-center gap-1.5">
+          <button id="test-alarm-btn" type="button" class="px-2.5 py-1 rounded-xl hy-btn-sec text-[10px] font-bold flex items-center gap-1" title="تجربة نغمة المنبه">
+            <i data-lucide="volume-2" class="w-3 h-3"></i>
+            <span>تجربة المنبّه</span>
+          </button>
+          <span id="teacher-active-count" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#2C64A8]/25 hy-text-accent">0</span>
+        </div>
       </div>
       <div id="teacher-active-list" class="space-y-2.5"></div>
     </div>
@@ -701,6 +749,88 @@ function doPost(e) {
     let lastCode = '';
     let lastScanTime = 0;
     let timerInterval = null;
+    let selectedAlarmMinutes = 60;
+    let audioCtx = null;
+    let alarmRingInterval = null;
+    let ringingLogId = null;
+
+    function unlockAudio() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+      } catch (e) {}
+    }
+
+    function playChimeOnce() {
+      try {
+        unlockAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const notes = [880, 1174.66, 1318.51, 1760];
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.28, now + idx * 0.14 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.38);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + idx * 0.14);
+          osc.stop(now + idx * 0.14 + 0.4);
+        });
+        if (navigator.vibrate) navigator.vibrate([260, 120, 260, 120, 420]);
+      } catch (e) {}
+    }
+
+    function startAlarmRing(log) {
+      ringingLogId = log.logId;
+      const st = findStudentSmart(log.studentId) || { name: log.studentId };
+      document.getElementById('alarm-student-name').textContent = st.name;
+      document.getElementById('alarm-session-info').textContent = `${log.sessionType} • مضى ${log.alarmMinutes || 60} دقيقة منذ الدخول (${log.checkInStr})`;
+      const m = document.getElementById('alarm-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      playChimeOnce();
+      if (alarmRingInterval) clearInterval(alarmRingInterval);
+      alarmRingInterval = setInterval(playChimeOnce, 2600);
+      // Native Android browser notification if granted
+      try {
+        if ('Notification' in window && Notification.permission === 'granted') {
+          new Notification('HY CORE — انتهى وقت الجلسة', {
+            body: `انتهى مؤقت الطالب ${st.name} (${log.sessionType})`,
+            icon: 'icon-192.png'
+          });
+        }
+      } catch (e) {}
+    }
+
+    function stopAlarmRing() {
+      if (alarmRingInterval) { clearInterval(alarmRingInterval); alarmRingInterval = null; }
+      try { if (navigator.vibrate) navigator.vibrate(0); } catch (e) {}
+      const m = document.getElementById('alarm-modal');
+      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+      ringingLogId = null;
+    }
+
+    function setAlarmPresetUI(mins) {
+      selectedAlarmMinutes = mins;
+      const lbl = document.getElementById('selected-alarm-label');
+      if (lbl) lbl.textContent = mins > 0 ? `${mins} دقيقة` : 'بدون منبّه';
+      document.querySelectorAll('.alarm-preset-btn').forEach(b => {
+        const val = Number(b.getAttribute('data-alarm-min'));
+        if (val === mins) {
+          b.classList.add('bg-[#2C64A8]', 'text-[#EEF3F9]');
+          b.classList.remove('hy-btn-sec');
+        } else {
+          b.classList.remove('bg-[#2C64A8]', 'text-[#EEF3F9]');
+          b.classList.add('hy-btn-sec');
+        }
+      });
+    }
     const systemDarkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
     function loadState() {
@@ -937,6 +1067,15 @@ function doPost(e) {
       const teacher = getTeacher(state.currentTeacherId);
       if (!student || !teacher) return;
       const now = new Date();
+      unlockAudio();
+      try {
+        if ('Notification' in window && Notification.permission === 'default') {
+          Notification.requestPermission().catch(() => {});
+        }
+      } catch (e) {}
+      const customInp = document.getElementById('custom-alarm-min');
+      const customVal = customInp && customInp.value ? Number(toWesternDigits(customInp.value)) : 0;
+      const alarmMins = customVal > 0 ? customVal : selectedAlarmMinutes;
       const newLog = {
         logId: 'LOG-' + (1000 + state.logs.length + 1),
         date: fmtDate(now),
@@ -948,8 +1087,12 @@ function doPost(e) {
         checkInStr: fmtTime(now),
         checkOutStr: '',
         hours: 0,
+        alarmMinutes: alarmMins,
+        alarmAtTs: alarmMins > 0 ? now.getTime() + alarmMins * 60000 : null,
+        alarmFired: false,
         status: 'active'
       };
+      if (customInp) customInp.value = '';
       state.logs.unshift(newLog);
       saveState();
       closeSessionModal();
@@ -1165,16 +1308,25 @@ function doPost(e) {
       const now = Date.now();
       list.innerHTML = activeLogs.map(l => {
         const st = findStudentSmart(l.studentId) || { name: l.studentId };
+        const hasAlarm = !!(l.alarmAtTs && l.alarmMinutes > 0);
+        const remMs = hasAlarm ? Math.max(0, l.alarmAtTs - now) : 0;
+        const pct = hasAlarm ? Math.min(100, Math.round(((now - l.checkInTs) / (l.alarmMinutes * 60000)) * 100)) : 0;
         return `
-          <div class="p-3.5 rounded-2xl hy-subcard flex items-center justify-between gap-3">
-            <div class="min-w-0">
-              <p class="text-sm font-extrabold hy-text-main truncate">${esc(st.name)}</p>
-              <p class="text-[11px] hy-text-accent font-semibold">${esc(l.sessionType)} • بدأ ${esc(l.checkInStr)}</p>
+          <div class="p-3.5 rounded-2xl hy-subcard space-y-2">
+            <div class="flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-sm font-extrabold hy-text-main truncate">${esc(st.name)}</p>
+                <p class="text-[11px] hy-text-accent font-semibold">${esc(l.sessionType)} • بدأ ${esc(l.checkInStr)}</p>
+              </div>
+              <div class="flex items-center gap-2.5 shrink-0">
+                <div class="text-left">
+                  <span data-timer="${l.logId}" class="block text-sm font-black hy-text-main tracking-wider">${fmtHMS(now - l.checkInTs)}</span>
+                  ${hasAlarm ? `<span data-rem="${l.logId}" class="block text-[10px] font-bold hy-text-accent">${remMs > 0 ? 'متبقي ' + fmtHMS(remMs) : 'انتهى الوقت!'}</span>` : ''}
+                </div>
+                <button type="button" data-checkout="${l.studentId}" class="px-3 py-1.5 rounded-xl bg-[#2C64A8] text-[#EEF3F9] text-xs font-extrabold hover:bg-[#1B4479] transition">خروج</button>
+              </div>
             </div>
-            <div class="flex items-center gap-2.5 shrink-0">
-              <span data-timer="${l.logId}" class="text-sm font-black hy-text-main tracking-wider">${fmtHMS(now - l.checkInTs)}</span>
-              <button type="button" data-checkout="${l.studentId}" class="px-3 py-1.5 rounded-xl bg-[#2C64A8] text-[#EEF3F9] text-xs font-extrabold hover:bg-[#1B4479] transition">خروج</button>
-            </div>
+            ${hasAlarm ? `<div class="w-full h-1.5 rounded-full bg-[#2C64A8]/20 overflow-hidden"><div data-prog="${l.logId}" class="h-full bg-[#2C64A8] transition-all duration-500" style="width:${pct}%"></div></div>` : ''}
           </div>
         `;
       }).join('');
@@ -1185,6 +1337,21 @@ function doPost(e) {
       state.logs.filter(l => l.status === 'active').forEach(l => {
         const el = document.querySelector(`[data-timer="${l.logId}"]`);
         if (el) el.textContent = fmtHMS(now - l.checkInTs);
+        if (l.alarmAtTs && l.alarmMinutes > 0) {
+          const remMs = Math.max(0, l.alarmAtTs - now);
+          const remEl = document.querySelector(`[data-rem="${l.logId}"]`);
+          if (remEl) remEl.textContent = remMs > 0 ? 'متبقي ' + fmtHMS(remMs) : 'انتهى الوقت!';
+          const progEl = document.querySelector(`[data-prog="${l.logId}"]`);
+          if (progEl) {
+            const pct = Math.min(100, Math.round(((now - l.checkInTs) / (l.alarmMinutes * 60000)) * 100));
+            progEl.style.width = pct + '%';
+          }
+          if (now >= l.alarmAtTs && !l.alarmFired) {
+            l.alarmFired = true;
+            saveState();
+            startAlarmRing(l);
+          }
+        }
       });
     }
 
@@ -1452,6 +1619,50 @@ function doPost(e) {
         btn.addEventListener('click', () => startSession(btn.getAttribute('data-subject')));
       });
       document.getElementById('btn-cancel-session-modal').addEventListener('click', closeSessionModal);
+
+      // Alarm duration presets & custom input
+      document.querySelectorAll('.alarm-preset-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          unlockAudio();
+          document.getElementById('custom-alarm-min').value = '';
+          setAlarmPresetUI(Number(b.getAttribute('data-alarm-min')));
+        });
+      });
+      document.getElementById('custom-alarm-min').addEventListener('input', (e) => {
+        const v = Number(toWesternDigits(e.target.value));
+        const lbl = document.getElementById('selected-alarm-label');
+        if (lbl) lbl.textContent = v > 0 ? `${v} دقيقة (مخصص)` : `${selectedAlarmMinutes} دقيقة`;
+      });
+
+      // Test Alarm Sound Button
+      document.getElementById('test-alarm-btn').addEventListener('click', () => {
+        unlockAudio();
+        playChimeOnce();
+        toast('تم تشغيل نغمة واهتزاز المنبّه بنجاح');
+      });
+
+      // Alarm Modal Action Buttons
+      document.getElementById('alarm-checkout-btn').addEventListener('click', () => {
+        const log = state.logs.find(l => l.logId === ringingLogId);
+        stopAlarmRing();
+        if (log) onStudentScanned(log.studentId);
+      });
+      document.getElementById('alarm-extend-btn').addEventListener('click', () => {
+        const log = state.logs.find(l => l.logId === ringingLogId);
+        stopAlarmRing();
+        if (log) {
+          log.alarmMinutes = (log.alarmMinutes || 60) + 15;
+          log.alarmAtTs = Date.now() + 15 * 60000;
+          log.alarmFired = false;
+          saveState();
+          renderAll();
+          toast('تم تمديد المنبّه 15 دقيقة إضافية');
+        }
+      });
+      document.getElementById('alarm-dismiss-btn').addEventListener('click', () => {
+        stopAlarmRing();
+        toast('تم إسكات المنبّه — الجلسة لا تزال جارية');
+      });
 
       // Director Auth Modal
       document.getElementById('open-admin-btn').addEventListener('click', openAdminAuthModal);
