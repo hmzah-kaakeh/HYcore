@@ -1,7 +1,15 @@
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+
 self.addEventListener('fetch', (e) => {
-  e.respondWith(fetch(e.request));
+  try {
+    if (!e.request.url.startsWith(self.location.origin)) return;
+  } catch (err) {
+    return;
+  }
+  e.respondWith(
+    fetch(e.request, { cache: 'no-store' }).catch(() => fetch(e.request))
+  );
 });
 
 const scheduledTimers = new Map();
@@ -9,12 +17,10 @@ const scheduledTimers = new Map();
 self.addEventListener('message', (event) => {
   const data = event.data || {};
   if (data.type === 'SCHEDULE_ALARM' && data.logId && data.delayMs > 0) {
-    if (scheduledTimers.has(data.logId)) {
-      clearTimeout(scheduledTimers.get(data.logId));
-    }
+    if (scheduledTimers.has(data.logId)) clearTimeout(scheduledTimers.get(data.logId));
     const tid = setTimeout(() => {
       scheduledTimers.delete(data.logId);
-      self.registration.showNotification(data.title || 'انتهى وقت الجلسة — HYCORE', {
+      self.registration.showNotification(data.title || 'انتهى وقت الجلسة — HY CORE', {
         body: data.body || 'اضغط لفتح التطبيق وإنهاء الجلسة.',
         icon: './icon-512.png',
         badge: './icon-192.png',
@@ -40,9 +46,9 @@ self.addEventListener('message', (event) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   event.waitUntil(
-    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
-      for (const client of clientList) {
-        if ('focus' in client) return client.focus();
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const c of list) {
+        if ('focus' in c) return c.focus();
       }
       if (clients.openWindow) return clients.openWindow('./index.html');
     })

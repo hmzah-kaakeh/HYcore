@@ -1,7 +1,7 @@
 {
-  "name": "HYCORE — نظام الحضور والمؤقت",
-  "short_name": "HYCORE",
-  "description": "نظام حضور الطلاب بالـ QR والمؤقت وحساب التكاليف لمعهد HYCORE التعليمي",
+  "name": "HY CORE — نظام الحضور والمؤقت",
+  "short_name": "HY CORE",
+  "description": "نظام حضور الطلاب برمز QR والمؤقت وحساب التكاليف لمعهد HY CORE التعليمي",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "portrait",
