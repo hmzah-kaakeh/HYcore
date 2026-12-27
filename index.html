@@ -752,6 +752,8 @@
       if (!state.finCfg) state.finCfg = Object.assign({}, HY_DEFAULT_CFG);
       if (!Array.isArray(state.studentPayments)) state.studentPayments = [];
       if (!Array.isArray(state.teacherPayments)) state.teacherPayments = [];
+      if (Array.isArray(state.teachers)) state.teachers = state.teachers.filter(t => t && String(t.name || '').trim() !== '' && String(t.id || '').trim() !== 'الإجمالي');
+      if (Array.isArray(state.students)) state.students = state.students.filter(s => s && String(s.name || '').trim() !== '' && String(s.id || '').trim() !== 'الإجمالي');
     }
 
     function calcBilledHours(elapsedMinutes) {
@@ -1126,18 +1128,19 @@
             state.adminPassword = data.adminPassword;
           }
           if (Array.isArray(data.students) && data.students.length) {
-            state.students = data.students;
+            state.students = data.students.filter(s => s && String(s.name || '').trim() !== '' && String(s.id || '').trim() !== 'الإجمالي');
           }
           if (Array.isArray(data.teachers) && data.teachers.length) {
-            state.teachers = data.teachers;
+            state.teachers = data.teachers.filter(t => t && String(t.name || '').trim() !== '' && String(t.id || '').trim() !== 'الإجمالي');
           }
           saveState();
-          renderAll();
           if (statusEl) statusEl.textContent = 'متزامن ✓';
+          try { renderAll(); } catch (uiErr) { console.error('UI render error:', uiErr); }
           if (showFeedback) toast('تم تحديث البيانات وكلمات المرور من Google Sheet');
           return true;
         }
       } catch (e) {
+        console.error('Sync error:', e);
         if (statusEl) statusEl.textContent = 'تحقق من تحديث Apps Script';
         if (showFeedback) toast('تعذّر السحب — تأكد من نشر الإصدار الجديد لـ Apps Script');
       }
@@ -1557,7 +1560,7 @@
     }
 
     function renderAdminScreen() {
-      renderFinancePanel();
+      try { renderFinancePanel(); } catch (fpErr) { console.error(fpErr); }
       const tCards = document.getElementById('admin-teachers-cards');
       tCards.innerHTML = state.teachers.map(t => {
         const tLogs = state.logs.filter(l => l.teacherId === t.id && l.status === 'completed');
