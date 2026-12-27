@@ -1,25 +1,24 @@
 {
-  "name": "HY CORE — تطبيق الأساتذة",
-  "short_name": "HY CORE",
+  "name": "HYCORE — نظام الحضور والمؤقت",
+  "short_name": "HYCORE",
+  "description": "نظام حضور الطلاب بالـ QR والمؤقت وحساب التكاليف لمعهد HYCORE التعليمي",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#0B0E13",
   "theme_color": "#0B0E13",
-  "lang": "ar",
-  "dir": "rtl",
   "icons": [
     {
-      "src": "icon-192.png",
+      "src": "./icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
-      "src": "icon-512.png",
+      "src": "./icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }
