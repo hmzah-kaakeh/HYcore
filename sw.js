@@ -1,4 +1,4 @@
-// hycore-v4
+// hycore-v5
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 

@@ -420,17 +420,38 @@ function setSyncUI(cls,txt){
   if(b)b.className='sync-pill '+(cls||'');
   if(t)t.textContent=txt;
 }
+function mergeRemoteLogs(remoteLogs){
+  if(!Array.isArray(remoteLogs))return;
+  var localMap={};
+  (st.logs||[]).forEach(function(l){if(l&&l.logId)localMap[l.logId]=l});
+  var merged=remoteLogs.map(function(rl){
+    var loc=localMap[rl.logId];
+    if(loc){
+      // Keep local alarm metadata if session is still active
+      return Object.assign({},loc,rl,{
+        alarmMinutes:loc.alarmMinutes||0,
+        alarmAtTs:loc.alarmAtTs||0,
+        checkInTs:rl.status=='active'&&loc.checkInTs?loc.checkInTs:(rl.checkInTs||loc.checkInTs||Date.now())
+      });
+    }
+    return rl;
+  });
+  // Keep any local active log that hasn't been synced up yet (created within last 5 min)
+  var remIds={};remoteLogs.forEach(function(r){remIds[r.logId]=1});
+  (st.logs||[]).forEach(function(loc){
+    if(loc&&loc.logId&&!remIds[loc.logId]&&loc._unsynced){
+      merged.unshift(loc);
+    }
+  });
+  st.logs=merged;
+}
 function pullFromSheet(showToast,isRetry){
-  // Always ensure we use the latest verified Apps Script deployment URL
-  if(!st.webhookUrl||st.webhookUrl.indexOf('AKfycbztJ5V3Ba7IWZgCPqS8mhvZ0RJxOiYk-wUJbDCdycyNp_q9KH5KvFcS3g6gOyq6vsNCLw')===-1){
-    st.webhookUrl=DEFAULT_WEBHOOK;
-    saveState();
-  }
+  st.webhookUrl=DEFAULT_WEBHOOK;
   var url=DEFAULT_WEBHOOK;
-  setSyncUI('spin','مزامنة...');
+  if(!isRetry&&showToast)setSyncUI('spin','مزامنة...');
   var ctrl=typeof AbortController!=='undefined'?new AbortController():null;
   var tm=ctrl?setTimeout(function(){ctrl.abort()},25000):null;
-  return fetch(url+'?t='+Date.now(),{method:'GET',redirect:'follow',cache:'no-store',signal:ctrl?ctrl.signal:undefined})
+  return fetch(url+'?t='+Date.now(),{method:'GET',redirect:'follow',signal:ctrl?ctrl.signal:undefined})
     .then(function(r){
       if(tm)clearTimeout(tm);
       if(!r.ok)throw new Error('HTTP '+r.status);
@@ -439,16 +460,29 @@ function pullFromSheet(showToast,isRetry){
     .then(function(d){
       if(d&&d.status=='ok'){
         if(typeof d.adminPassword==='string'&&d.adminPassword.length>0)st.adminPassword=d.adminPassword;
+        if(d.settings&&typeof d.settings==='object'){
+          if(d.settings.ownerPct)st.cfg.ownerPct=Number(d.settings.ownerPct);
+          if(d.settings.partnersCount)st.cfg.partnersCount=Number(d.settings.partnersCount);
+          if(d.settings.graceMinutes!=null)st.cfg.graceMinutes=Number(d.settings.graceMinutes);
+          if(d.settings.followRateSmall)st.cfg.followRateSmall=Number(d.settings.followRateSmall);
+          if(d.settings.followRateGroup)st.cfg.followRateGroup=Number(d.settings.followRateGroup);
+          if(d.settings.exchangeRate)st.cfg.exchangeRate=Number(d.settings.exchangeRate);
+        }
         if(Array.isArray(d.students))st.students=cleanList(d.students);
         if(Array.isArray(d.teachers))st.teachers=cleanList(d.teachers);
+        if(Array.isArray(d.logs))mergeRemoteLogs(d.logs);
+        if(Array.isArray(d.studentPayments))st.studentPayments=d.studentPayments;
+        if(Array.isArray(d.teacherPayments))st.teacherPayments=d.teacherPayments;
         saveState();
         setSyncUI('ok','متزامن ✓');
         try{render()}catch(e){}
-        if(showToast)toast('تم التحديث من Google Sheet ✓');
+        if(showToast)toast('تمت المزامنة الكاملة ✓'+(d.version=='v5'?'':' (حدّث Apps Script إلى v5)'));
+        // Flush any queued writes
+        flushPendingSync();
         return true;
       }
       setSyncUI('','إعادة المحاولة');
-      if(showToast)toast('الرد من الجدول غير مكتمل — أعد المحاولة');
+      if(showToast)toast('الرد غير مكتمل — أعد المحاولة');
       return false;
     })
     .catch(function(err){
@@ -462,10 +496,46 @@ function pullFromSheet(showToast,isRetry){
       return false;
     });
 }
-function pushToSheet(payload){
+function queuePending(payload){
+  try{
+    var q=JSON.parse(localStorage.getItem('hycore_q_v5')||'[]');
+    q.push(payload);
+    localStorage.setItem('hycore_q_v5',JSON.stringify(q.slice(-40)));
+  }catch(e){}
+}
+function flushPendingSync(){
+  try{
+    var q=JSON.parse(localStorage.getItem('hycore_q_v5')||'[]');
+    if(!q.length)return;
+    localStorage.setItem('hycore_q_v5','[]');
+    q.forEach(function(p){pushToSheet(p,true)});
+  }catch(e){}
+}
+function pushToSheet(payload,silent){
   var url=DEFAULT_WEBHOOK;
-  if(!url.startsWith('https://'))return;
-  fetch(url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(payload)}).catch(function(){});
+  setSyncUI('spin','جارٍ الحفظ...');
+  return fetch(url,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)})
+    .then(function(r){return r.text().then(function(t){try{return JSON.parse(t)}catch(e){return {status:'ok'}}})})
+    .then(function(d){
+      if(d&&d.status=='ok'){
+        setSyncUI('ok','تم الحفظ ✓');
+        if(payload.logId){
+          var lg=(st.logs||[]).find(function(x){return x.logId==payload.logId});
+          if(lg){delete lg._unsynced;saveState()}
+        }
+        return true;
+      }
+      setSyncUI('','فشل الحفظ');
+      if(!silent)toast('لم يُحفظ بالجدول: '+(d&&d.message?d.message:'تحقق من Apps Script'));
+      queuePending(payload);
+      return false;
+    })
+    .catch(function(){
+      setSyncUI('','بانتظار الشبكة');
+      queuePending(payload);
+      if(!silent)toast('تم الحفظ محلياً — سيُرسل تلقائياً عند توفر الشبكة');
+      return false;
+    });
 }
 
 // === Alarms: Service Worker + Native Android Clock Intent + ICS Fallback ===
@@ -613,8 +683,9 @@ function getFinTotals(){
   st.teachers.forEach(function(t){perT[t.id]={id:t.id,name:t.name,subject:t.subject||'',hrs:0,sessions:0,rev:0,pay:0}});
   st.logs.filter(function(l){return l.status=='completed'}).forEach(function(l){
     var s=findStudent(l.studentId),t=getTeacher(l.teacherId);
-    var chg=s?calcCharge(s,l):0;
-    var tp=t?Number(l.hours||0)*(l.sessionType=='متابعة'?Number(t.followRate||0):Number(t.sciRate||0)):0;
+    // Lock historical Sheet values when present so future rate edits never rewrite past balances
+    var chg=(typeof l.studentCharge==='number'&&isFinite(l.studentCharge)&&l.studentCharge>=0)?Math.round(l.studentCharge):(s?calcCharge(s,l):0);
+    var tp=(typeof l.teacherPay==='number'&&isFinite(l.teacherPay)&&l.teacherPay>=0)?Math.round(l.teacherPay):(t?Math.round(Number(l.hours||0)*(l.sessionType=='متابعة'?Number(t.followRate||0):Number(t.sciRate||0))):0);
     gross+=chg;tTotal+=tp;
     if(t){
       if(!perT[t.id])perT[t.id]={id:t.id,name:t.name,subject:t.subject||'',hrs:0,sessions:0,rev:0,pay:0};
@@ -624,16 +695,18 @@ function getFinTotals(){
       perT[t.id].pay+=tp;
     }
   });
-  var op=Number(st.cfg.ownerPct||40),pc=Math.max(1,Number(st.cfg.partnersCount||3));
+  var op=Number(st.cfg.ownerPct!=null?st.cfg.ownerPct:40),pc=Math.max(1,Number(st.cfg.partnersCount||3));
   var owner=Math.round(gross*op/100);
-  var mgmt=Math.max(0,Math.round(gross-owner-tTotal));
+  var rem=Math.round(gross-owner);
+  // Do NOT clamp deficit to 0 — always reveal exact net (even if negative)
+  var mgmt=Math.round(rem-tTotal);
   var part=Math.round(mgmt/pc);
-  return {gross:gross,tTotal:Math.round(tTotal),owner:owner,mgmt:mgmt,part:part,op:op,pc:pc,perT:Object.values(perT)};
+  return {gross:Math.round(gross),tTotal:Math.round(tTotal),owner:owner,rem:rem,mgmt:mgmt,part:part,op:op,pc:pc,perT:Object.values(perT)};
 }
 function buildDonutSvg(ft){
-  var tot=Math.max(1,ft.owner+ft.tTotal+ft.mgmt);
+  var tot=Math.max(1,ft.owner+ft.tTotal+Math.max(0,ft.mgmt));
   var r=58,c=2*Math.PI*r;
-  var p1=(ft.owner/tot)*c, p2=(ft.tTotal/tot)*c, p3=(ft.mgmt/tot)*c;
+  var p1=(ft.owner/tot)*c, p2=(ft.tTotal/tot)*c, p3=(Math.max(0,ft.mgmt)/tot)*c;
   if(ft.gross<=0){p1=c*0.4;p2=c*0.35;p3=c*0.25}
   return '<div class="donut-wrap">'
     +'<svg class="donut-svg" viewBox="0 0 150 150">'
@@ -674,7 +747,7 @@ function buildLogRows(){
   if(!arr.length)return '<tr><td colspan="6" style="text-align:center;color:var(--mu);padding:18px">لا توجد جلسات مطابقة للفلتر الحالي</td></tr>';
   return arr.map(function(l){
     var s=findStudent(l.studentId),t=getTeacher(l.teacherId);
-    var chg=l.status=='completed'&&s?calcCharge(s,l):0;
+    var chg=l.status=='completed'?((typeof l.studentCharge==='number'&&l.studentCharge>=0)?Math.round(l.studentCharge):(s?calcCharge(s,l):0)):0;
     return '<tr>'
       +'<td><strong>'+esc(s?s.name:l.studentId)+'</strong><div class="mu" style="font-size:10px">'+esc(l.logId)+'</div></td>'
       +'<td>'+esc(t?t.name:'—')+'</td>'
@@ -948,21 +1021,23 @@ function startSession(sid,sessionType){
   go(0);
 }
 function checkoutSession(logId){
-  var log=st.logs.find(function(l){return l.logId==logId});if(!log)return;
+  var log=st.logs.find(function(l){return l.logId==logId});if(!log||log.status=='completed')return;
   var s=findStudent(log.studentId),tr=getTeacher(log.teacherId)||getTeacher(st.currentTeacherId);
   var now=new Date(),mins=Math.max(1,(now.getTime()-log.checkInTs)/60000);
   log.checkOutTs=now.getTime();log.checkOutStr=fmtTime(now);
-  log.hours=calcBilledHours(mins);log.status='completed';
+  log.hours=calcBilledHours(mins);log.status='completed';log._unsynced=true;
   cancelSwAlarm(log.logId);saveState();
   var chg=s?calcCharge(s,log):0;
   var f=log.sessionType=='متابعة';
+    var tRate=tr?(log.sessionType=='متابعة'?Number(tr.followRate||0):Number(tr.sciRate||0)):0;
+  var tPay=Math.round(Number(log.hours||0)*tRate);
+  log.studentCharge=chg;log.teacherPay=tPay;saveState();
+  var sRate=log.hours>0?Math.round(chg/log.hours):0;
   pushToSheet({
-    action:'sync_log',logId:log.logId,date:log.date,studentId:log.studentId,studentName:s?s.name:'',
-    teacher:tr?tr.name:'',teacherName:tr?tr.name:'',sessionType:log.sessionType,
-    checkIn:log.checkInStr,checkOut:log.checkOutStr,
-    followHours:f?log.hours:0,mathHours:log.sessionType=='رياضيات'?log.hours:0,
-    physHours:log.sessionType=='فيزياء'?log.hours:0,engHours:log.sessionType=='إنجليزي'?log.hours:0,
-    arabHours:log.sessionType=='عربي'?log.hours:0,groupSize:log.groupSize||1,status:'مكتمل'
+    action:'checkout',logId:log.logId,date:log.date,studentId:log.studentId,studentName:s?s.name:log.studentId,
+    teacher:tr?tr.name:'',teacherName:tr?tr.name:'',sessionType:log.sessionType,checkIn:log.checkInStr,
+    checkOut:log.checkOutStr,hours:log.hours,groupSize:log.groupSize,status:'مكتمل',
+    studentRate:sRate,studentCharge:chg,teacherRate:tRate,teacherPay:tPay
   });
   toast('خروج '+(s?s.name:'')+' — المحتسب: '+log.hours+' س ('+fmtNum(chg)+' ل.س)');
   render();
@@ -983,14 +1058,8 @@ function viewAdmin(){
     +(st.admTab=='fin'?admFin():st.admTab=='pay'?admPay():admTeachers());
 }
 function admFin(){
-  var gross=0,tTotal=0;
-  st.logs.filter(function(l){return l.status=='completed'}).forEach(function(l){
-    var s=findStudent(l.studentId),t=getTeacher(l.teacherId);
-    if(s)gross+=calcCharge(s,l);
-    if(t)tTotal+=Number(l.hours||0)*(l.sessionType=='متابعة'?Number(t.followRate||0):Number(t.sciRate||0));
-  });
-  var op=Number(st.cfg.ownerPct||40),pc=Math.max(1,Number(st.cfg.partnersCount||3));
-  var owner=Math.round(gross*op/100),mgmt=Math.round(gross-owner-tTotal),part=Math.round(mgmt/pc);
+  var ft=getFinTotals();
+  var gross=ft.gross,tTotal=ft.tTotal,op=ft.op,pc=ft.pc,owner=ft.owner,mgmt=ft.mgmt,part=ft.part;
   var sPaid=st.studentPayments.reduce(function(a,p){return a+Number(p.amount||0)},0);
   return '<div class="kpis">'
     +'<div class="kpi hi"><small>إجمالي الدخل (100%)</small><b>'+fmtNum(gross)+'</b></div>'
@@ -1006,11 +1075,17 @@ function admFin(){
     +'<button class="pill f btn-full" style="margin-top:10px" onclick="saveFinCfg()">حفظ الإعدادات</button></div>'+'<div class="dk-panel"><h3>مخطط التوزيع المالي</h3>'+buildDonutSvg(getFinTotals())+'</div>';+'</div>'
 }
 function saveFinCfg(){
-  st.cfg.ownerPct=Number($('#c-op').value||40);
-  st.cfg.graceMinutes=Number($('#c-gr').value||10);
-  st.cfg.followRateSmall=Number($('#c-f1').value||35000);
-  st.cfg.followRateGroup=Number($('#c-f2').value||25000);
-  saveState();toast('تم حفظ الإعدادات ✓');render();
+  var op=Math.max(0,Math.min(100,Number($('#c-op').value)));
+  var gr=Math.max(0,Math.min(30,Number($('#c-gr').value)));
+  var f1=Math.max(0,Number($('#c-f1').value||0));
+  var f2=Math.max(0,Number($('#c-f2').value||0));
+  st.cfg.ownerPct=isFinite(op)?op:40;
+  st.cfg.graceMinutes=isFinite(gr)?gr:10;
+  st.cfg.followRateSmall=f1||35000;
+  st.cfg.followRateGroup=f2||25000;
+  saveState();
+  pushToSheet({action:'save_settings',ownerPct:st.cfg.ownerPct,graceMinutes:st.cfg.graceMinutes,followRateSmall:st.cfg.followRateSmall,followRateGroup:st.cfg.followRateGroup});
+  toast('تم حفظ الإعدادات ومزامنتها ✓');render();
 }
 function admPay(){
   var recent=[].concat(st.studentPayments.map(function(p){return Object.assign({k:'طالب',u:'ل.س'},p)})).concat(st.teacherPayments.map(function(p){return Object.assign({k:'أستاذ',u:'$'},p)})).sort(function(a,b){return (b.ts||0)-(a.ts||0)}).slice(0,8);
@@ -1086,6 +1161,8 @@ $('#intro').innerHTML='<img src="'+LOGO_D+'" alt="HY CORE"><div class="tg">'+tag
 applyTheme();buildNav();render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(function(){});
 pullFromSheet(false);
+// hycore_autopoll: keep Phone <-> PC live in sync every 15s
+setInterval(function(){if(!document.hidden)pullFromSheet(false)},15000);
 </script>
 </body>
 </html>
