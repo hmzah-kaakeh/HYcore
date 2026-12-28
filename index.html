@@ -5,9 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>HY CORE — نظام الحضور والإدارة</title>
 <link rel="manifest" href="./manifest.json">
-<link rel="icon" type="image/png" href="./icon-192.png">
+<link rel="icon" type="image/png" href="./icon-light-192.png" media="(prefers-color-scheme: light)">
+<link rel="icon" type="image/png" href="./icon-192.png" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" href="./icon-512.png">
-<meta name="theme-color" content="#0B0E13">
+<meta name="theme-color" content="#F4F7FB" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B0E13" media="(prefers-color-scheme: dark)">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
 <style>
@@ -156,19 +158,132 @@ nav .mid.on span{color:var(--ac2)}
   .qcard img{width:130px;height:130px;margin:8px auto;display:block}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01s!important;animation-delay:0s!important;transition-duration:.01s!important}}
+
+/* === Desktop Shell & Interactive Dashboard Enhancements === */
+.hleft{display:flex;align-items:center;gap:12px}
+.dk-title-wrap{display:none}
+.nav-brand,.nav-foot{display:none}
+.nav-links{display:contents}
+
+/* Interactive Dashboard Components (mobile + desktop) */
+.dk-kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.dk-kpi{background:var(--s1);border:1px solid var(--ln);border-radius:12px;padding:13px 14px;position:relative;overflow:hidden;transition:border-color .2s,transform .15s}
+.dk-kpi:hover{border-color:var(--ac);transform:translateY(-1px)}
+.dk-kpi small{display:block;font-size:11px;color:var(--mu);font-weight:700}
+.dk-kpi b{display:block;font-size:20px;font-weight:900;color:var(--tx);margin-top:3px;line-height:1.2}
+.dk-kpi .sub{display:block;font-size:11px;color:var(--ac2);font-weight:600;margin-top:4px}
+.dk-kpi.hi{border-color:var(--ac);background:linear-gradient(135deg,var(--s2),var(--s1))}
+.dk-kpi.hi b{color:var(--ac2)}
+.dk-grid2{display:grid;grid-template-columns:1fr;gap:14px;margin-bottom:14px}
+.dk-cards{display:grid;grid-template-columns:1fr;gap:10px}
+.dk-panel{background:var(--s1);border:1px solid var(--ln);border-radius:14px;padding:16px}
+.dk-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.dk-panel-head h3{margin:0;font-size:15px}
+.dk-bar-list{display:flex;flex-direction:column;gap:10px}
+.dk-bar-row{display:flex;flex-direction:column;gap:4px;cursor:pointer;padding:6px 8px;border-radius:8px;transition:background .15s}
+.dk-bar-row:hover{background:var(--s2)}
+.dk-bar-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;gap:8px}
+.dk-bar-top strong{font-weight:700;color:var(--tx)}
+.dk-bar-top span{font-weight:700;color:var(--ac2);direction:ltr}
+.dk-bar-trk{height:10px;background:var(--s2);border-radius:99px;overflow:hidden}
+.dk-bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--ac-d),var(--ac-l));transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.donut-wrap{display:flex;align-items:center;justify-content:center;gap:18px;flex-wrap:wrap}
+.donut-svg{width:154px;height:154px;flex:none;transform:rotate(-90deg)}
+.donut-svg circle{transition:stroke-dasharray .6s cubic-bezier(.2,.8,.2,1),stroke-width .2s}
+.donut-svg circle:hover{stroke-width:20}
+.donut-leg{display:flex;flex-direction:column;gap:9px;min-width:150px;flex:1}
+.donut-li{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;padding:4px 6px;border-radius:8px}
+.donut-li:hover{background:var(--s2)}
+.donut-dot{width:10px;height:10px;border-radius:3px;display:inline-block;margin-left:6px;flex:none}
+.dk-table-wrap{overflow-x:auto;border:1px solid var(--ln);border-radius:10px}
+.dk-tbl{width:100%;border-collapse:collapse;font-size:12px;text-align:right;min-width:520px}
+.dk-tbl th{background:var(--s2);color:var(--mu);font-weight:700;padding:10px 12px;border-bottom:1px solid var(--ln);white-space:nowrap}
+.dk-tbl td{padding:10px 12px;border-bottom:1px solid var(--ln);vertical-align:middle}
+.dk-tbl tr:last-child td{border-bottom:0}
+.dk-tbl tbody tr:hover{background:var(--s2)}
+.dk-filters{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.dk-chip{border:1px solid var(--ln);background:var(--s1);color:var(--mu);border-radius:99px;padding:4px 11px;font-size:11px;font-weight:700;cursor:pointer}
+.dk-chip.on{background:var(--ac);color:#FFFFFF;border-color:var(--ac)}
+.dk-quick{display:none}
+.dk-hero-row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+
+/* === FULL DESKTOP WORKSPACE (>= 900px) === */
+@media(min-width:900px){
+  html,body{overflow:hidden}
+  #app{
+    max-width:none;width:100%;height:100vh;margin:0;
+    display:grid;
+    grid-template-columns:252px minmax(0,1fr);
+    grid-template-rows:64px minmax(0,1fr);
+    grid-template-areas:"nav head" "nav main";
+  }
+  header{grid-area:head;padding:0 28px;height:64px;background:var(--s1)}
+  .hm{display:none}
+  .dk-title-wrap{display:flex;flex-direction:column;gap:0}
+  .dk-title-wrap b{font-size:18px;font-weight:900;color:var(--tx);line-height:1.2}
+  .dk-title-wrap span{font-size:11px;font-weight:600;color:var(--mu)}
+  main{grid-area:main;padding:22px 28px 40px;max-width:1440px;width:100%;margin:0 auto}
+  nav{
+    grid-area:nav;display:flex;flex-direction:column;align-items:stretch;
+    border-top:0;border-left:1px solid var(--ln);background:var(--s1);
+    padding:18px 14px;gap:16px;height:100vh;overflow-y:auto;
+  }
+  .ind{display:none!important}
+  .nav-brand{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 4px 16px;border-bottom:1px solid var(--ln)}
+  .nav-brand img{width:108px;display:block}
+  .nb-sub{font-size:11px;font-weight:700;color:var(--mu)}
+  .nav-links{display:flex;flex-direction:column;gap:6px;flex:1}
+  nav button{
+    flex-direction:row;justify-content:flex-start;gap:12px;
+    padding:11px 14px;border-radius:11px;font-size:13px;font-weight:700;
+    color:var(--mu);text-align:right;width:100%;
+  }
+  nav button:hover{background:var(--s2);color:var(--tx)}
+  nav button.on{background:var(--s2);color:var(--ac2);border:1px solid var(--ac-l)}
+  nav button svg{width:20px;height:20px;flex:none;transform:none!important}
+  nav .mid{background:var(--ac)!important;color:#FFFFFF!important;border:0!important;margin:6px 0;justify-content:center;box-shadow:0 6px 18px rgba(44,100,168,.26)}
+  nav .mid:before{display:none!important}
+  nav .mid svg{margin:0!important;width:20px!important;height:20px!important;stroke:#FFFFFF!important}
+  nav .mid span{margin:0!important;font-size:13px!important;color:#FFFFFF!important}
+  .nav-foot{display:flex;flex-direction:column;gap:8px;padding-top:14px;border-top:1px solid var(--ln)}
+  .nf-user{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:var(--s2)}
+  .nf-user strong{font-size:12px;display:block}
+  .nf-user small{font-size:10px;color:var(--mu);display:block}
+
+  /* Centered modals on desktop */
+  .sheet{align-items:center;padding:24px}
+  .sheet>div{max-width:480px;border-radius:16px;border:2px solid var(--ac);padding:22px}
+  .ovl{max-width:none;width:100%;align-items:center;justify-content:center;padding:28px;background:var(--bg)}
+  .ovl-inner{width:100%;max-width:480px;background:var(--s1);border:1px solid var(--ln);border-radius:18px;padding:24px;box-shadow:0 18px 48px rgba(11,14,19,.12)}
+  .toast{bottom:28px}
+
+  /* Expanded Desktop Grids */
+  .dk-kpis{grid-template-columns:repeat(4,1fr);gap:14px}
+  .dk-kpi b{font-size:24px}
+  .dk-grid2{grid-template-columns:1.4fr 1fr;gap:16px}
+  .dk-grid2.eq{grid-template-columns:1fr 1fr}
+  .dk-cards{grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+  .dk-quick{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .hero{padding:6px 0 12px;margin-bottom:8px}
+  .hero .tg{font-size:26px}
+  .hero:after{width:64px}
+  .cam-box{max-width:380px;margin:0 auto}
+  .kpis{grid-template-columns:repeat(3,1fr);gap:12px}
+}
+
 </style>
 </head>
 <body>
 <div id="app">
   <div class="intro" id="intro"></div>
   <header>
-    <img class="hm" id="hm" alt="HY CORE">
+    <div class="hleft"><img class="hm" id="hm" alt="HY CORE"><div class="dk-title-wrap"><b id="dk-title">الرئيسية</b><span id="dk-clock" class="mu"></span></div></div>
     <div class="hright">
       <button type="button" class="sync-pill" id="sync-btn" onclick="pullFromSheet(true)"><i></i><span id="sync-txt">مزامنة</span></button>
     </div>
   </header>
   <main id="m"></main>
-  <nav id="nav"><div class="ind" id="ind"><span></span></div></nav>
+  <nav id="nav"><div class="nav-brand"><img id="nb-logo" alt="HY CORE"><span class="nb-sub">لوحة الإدارة والحضور</span></div><div class="ind" id="ind"><span></span></div><div class="nav-links" id="nav-links"></div><div class="nav-foot" id="nav-foot"></div></nav>
 </div>
 <div id="print-area"></div>
 
@@ -371,15 +486,28 @@ function openNativeAlarm(targetTs,studentName,sessionType){
 
 // === Navigation & Rendering ===
 function buildNav(){
-  var n=$('#nav');n.querySelectorAll('button').forEach(function(b){b.remove()});
+  var box=$('#nav-links')||$('#nav');
+  box.innerHTML='';
   NAV_ITEMS.forEach(function(it,i){
     var b=document.createElement('button');
     b.className=(st.tab==i?'on ':'')+(i==2?'mid':'');
     b.innerHTML='<svg viewBox="0 0 24 24">'+IC[it[1]]+'</svg><span>'+it[0]+'</span>';
     b.onclick=function(){go(i)};
-    n.appendChild(b);
+    box.appendChild(b);
   });
-  var ind=$('#ind');ind.style.setProperty('--i',st.tab);ind.style.opacity=st.tab==2?0:1;
+  var ind=$('#ind');if(ind){ind.style.setProperty('--i',st.tab);ind.style.opacity=st.tab==2?0:1}
+  var nbl=$('#nb-logo');if(nbl)nbl.src=isDark()?LOGO_D:LOGO_L;
+  var dkt=$('#dk-title');if(dkt&&NAV_ITEMS[st.tab])dkt.textContent=st.tab==0?'لوحة التحكم المباشرة':NAV_ITEMS[st.tab][0];
+  var nf=$('#nav-foot');
+  if(nf){
+    var tr=getTeacher(st.currentTeacherId);
+    nf.innerHTML=(tr?'<div class="nf-user"><span><strong>'+esc(tr.name)+'</strong><small>'+(st.adminUnlocked?'صلاحية مدير':esc(tr.subject||'أستاذ'))+'</small></span><button class="pill sv sm" onclick="logout()">خروج</button></div>':'')
+      +'<div class="row3">'
+      +'<button class="dk-chip '+(st.theme=='auto'?'on':'')+'" onclick="setTheme(\'auto\',0)">تلقائي</button>'
+      +'<button class="dk-chip '+(st.theme=='light'?'on':'')+'" onclick="setTheme(\'light\',1)">فاتح</button>'
+      +'<button class="dk-chip '+(st.theme=='dark'?'on':'')+'" onclick="setTheme(\'dark\',2)">داكن</button>'
+      +'</div>';
+  }
 }
 function go(i){
   if(st.tab==2&&i!=2)stopCamera();
@@ -404,7 +532,7 @@ function showLogin(){
     return '<div class="srow" style="cursor:pointer" onclick="openTeacherPass(\''+esc(t.id)+'\')"><span><strong>'+esc(t.name)+'</strong><span class="mu">'+esc(t.subject||'')+' • '+(t.password?'محمي بكلمة سر ✓':'تفعيل أول مرة')+'</span></span><span class="pill f sm">'+(t.password?'دخول':'تفعيل')+'</span></div>';
   }).join(''):'<p class="mu" style="text-align:center;padding:18px 0">اضغط تحديث بالأسفل لسحب أسماء الأساتذة من Google Sheet</p>';
 
-  o.innerHTML='<div style="text-align:center;margin:10px 0 12px"><img src="'+(isDark()?LOGO_D:LOGO_L)+'" alt="HY CORE" style="width:118px"></div>'
+  o.innerHTML='<div class="ovl-inner"><div style="text-align:center;margin:6px 0 12px"><img src="'+(isDark()?LOGO_D:LOGO_L)+'" alt="HY CORE" style="width:118px"></div>'
     +'<h2 style="text-align:center;margin:0">بوابة الأساتذة</h2>'
     +'<p class="mu" style="text-align:center;margin:4px 0 14px">اختر حسابك وسجّل دخولك بكلمة المرور المركزية</p>'
     +'<div class="card">'+list+'</div>'
@@ -412,7 +540,7 @@ function showLogin(){
     +'<button type="button" class="pill f btn-full" onclick="openAdminPass()">دخول المدير</button>'
     +'<button type="button" class="pill sv btn-full" onclick="pullFromSheet(true)">تحديث القائمة</button>'
     +'</div>'
-    +'<p class="mu" style="text-align:center;margin-top:18px">'+tag()+'</p>';
+    +'<p class="mu" style="text-align:center;margin-top:18px">'+tag()+'</p></div>';
 }
 function hideLogin(){var o=$('#login-ovl');if(o)o.remove()}
 
@@ -462,22 +590,112 @@ function submitAdminPass(first){
   saveState();closeSheet();hideLogin();go(3);
 }
 
-// === View 0: Home (Active Sessions + Timers + Today KPIs) ===
+// === View 0: Interactive Live Dashboard (Full Desktop + Crisp Mobile) ===
+var logFilter='all',logQuery='';
+function setLogFilter(f){logFilter=f;render()}
+function setLogQuery(q){logQuery=(q||'').trim().toLowerCase();var tb=$('#dk-log-body');if(tb)tb.innerHTML=buildLogRows()}
+function getFinTotals(){
+  var gross=0,tTotal=0,perT={};
+  st.teachers.forEach(function(t){perT[t.id]={id:t.id,name:t.name,subject:t.subject||'',hrs:0,sessions:0,rev:0,pay:0}});
+  st.logs.filter(function(l){return l.status=='completed'}).forEach(function(l){
+    var s=findStudent(l.studentId),t=getTeacher(l.teacherId);
+    var chg=s?calcCharge(s,l):0;
+    var tp=t?Number(l.hours||0)*(l.sessionType=='متابعة'?Number(t.followRate||0):Number(t.sciRate||0)):0;
+    gross+=chg;tTotal+=tp;
+    if(t){
+      if(!perT[t.id])perT[t.id]={id:t.id,name:t.name,subject:t.subject||'',hrs:0,sessions:0,rev:0,pay:0};
+      perT[t.id].hrs+=Number(l.hours||0);
+      perT[t.id].sessions+=1;
+      perT[t.id].rev+=chg;
+      perT[t.id].pay+=tp;
+    }
+  });
+  var op=Number(st.cfg.ownerPct||40),pc=Math.max(1,Number(st.cfg.partnersCount||3));
+  var owner=Math.round(gross*op/100);
+  var mgmt=Math.max(0,Math.round(gross-owner-tTotal));
+  var part=Math.round(mgmt/pc);
+  return {gross:gross,tTotal:Math.round(tTotal),owner:owner,mgmt:mgmt,part:part,op:op,pc:pc,perT:Object.values(perT)};
+}
+function buildDonutSvg(ft){
+  var tot=Math.max(1,ft.owner+ft.tTotal+ft.mgmt);
+  var r=58,c=2*Math.PI*r;
+  var p1=(ft.owner/tot)*c, p2=(ft.tTotal/tot)*c, p3=(ft.mgmt/tot)*c;
+  if(ft.gross<=0){p1=c*0.4;p2=c*0.35;p3=c*0.25}
+  return '<div class="donut-wrap">'
+    +'<svg class="donut-svg" viewBox="0 0 150 150">'
+    +'<circle cx="75" cy="75" r="'+r+'" fill="none" stroke="var(--s2)" stroke-width="16"/>'
+    +'<circle cx="75" cy="75" r="'+r+'" fill="none" stroke="#1B4479" stroke-width="16" stroke-dasharray="'+p1.toFixed(1)+' '+c.toFixed(1)+'" stroke-dashoffset="0"/>'
+    +'<circle cx="75" cy="75" r="'+r+'" fill="none" stroke="#2C64A8" stroke-width="16" stroke-dasharray="'+p2.toFixed(1)+' '+c.toFixed(1)+'" stroke-dashoffset="'+(-p1).toFixed(1)+'"/>'
+    +'<circle cx="75" cy="75" r="'+r+'" fill="none" stroke="#6E9BD6" stroke-width="16" stroke-dasharray="'+p3.toFixed(1)+' '+c.toFixed(1)+'" stroke-dashoffset="'+(-(p1+p2)).toFixed(1)+'"/>'
+    +'</svg>'
+    +'<div class="donut-leg">'
+    +'<div class="donut-li"><span><i class="donut-dot" style="background:#1B4479"></i>صاحب المعهد ('+ft.op+'%)</span><strong>'+fmtNum(ft.owner)+'</strong></div>'
+    +'<div class="donut-li"><span><i class="donut-dot" style="background:#2C64A8"></i>الأساتذة</span><strong>'+fmtNum(ft.tTotal)+'</strong></div>'
+    +'<div class="donut-li"><span><i class="donut-dot" style="background:#6E9BD6"></i>الإدارة (÷'+ft.pc+')</span><strong>'+fmtNum(ft.mgmt)+'</strong></div>'
+    +'<div class="mu" style="padding:2px 6px;font-size:11px">حصة الشريك الواحد: <b style="color:var(--ac2)">'+fmtNum(ft.part)+' ل.س</b></div>'
+    +'</div></div>';
+}
+function buildTeacherBars(ft){
+  var arr=ft.perT.slice().sort(function(a,b){return b.hrs-a.hrs||b.sessions-a.sessions});
+  if(!arr.length)return '<p class="mu" style="text-align:center;padding:18px 0">لا توجد بيانات أساتذة بعد</p>';
+  var maxH=Math.max(1,Math.max.apply(null,arr.map(function(x){return x.hrs})));
+  return '<div class="dk-bar-list">'+arr.map(function(x){
+    var w=Math.max(x.hrs>0?6:2,Math.round((x.hrs/maxH)*100));
+    return '<div class="dk-bar-row" onclick="toast(\''+esc(x.name)+': '+x.sessions+' جلسة — '+x.hrs.toFixed(1)+' ساعة\')">'
+      +'<div class="dk-bar-top"><strong>'+esc(x.name)+' <span class="mu">('+esc(x.subject)+')</span></strong><span>'+x.hrs.toFixed(1)+' س • '+x.sessions+' جلسة</span></div>'
+      +'<div class="dk-bar-trk"><div class="dk-bar-fill" style="width:'+w+'%"></div></div>'
+      +'</div>';
+  }).join('')+'</div>';
+}
+function buildLogRows(){
+  var arr=st.logs.filter(function(l){
+    if(logFilter!='all'&&l.status!=logFilter)return false;
+    if(logQuery){
+      var s=findStudent(l.studentId),t=getTeacher(l.teacherId);
+      var hay=(l.logId+' '+(s?s.name:l.studentId)+' '+(t?t.name:'')+' '+l.sessionType+' '+l.date).toLowerCase();
+      if(hay.indexOf(logQuery)==-1)return false;
+    }
+    return true;
+  }).slice(0,25);
+  if(!arr.length)return '<tr><td colspan="6" style="text-align:center;color:var(--mu);padding:18px">لا توجد جلسات مطابقة للفلتر الحالي</td></tr>';
+  return arr.map(function(l){
+    var s=findStudent(l.studentId),t=getTeacher(l.teacherId);
+    var chg=l.status=='completed'&&s?calcCharge(s,l):0;
+    return '<tr>'
+      +'<td><strong>'+esc(s?s.name:l.studentId)+'</strong><div class="mu" style="font-size:10px">'+esc(l.logId)+'</div></td>'
+      +'<td>'+esc(t?t.name:'—')+'</td>'
+      +'<td>'+esc(l.sessionType)+(l.groupSize>1?' <span class="badge">'+l.groupSize+'</span>':'')+'</td>'
+      +'<td style="white-space:nowrap">'+esc(l.date)+'</td>'
+      +'<td><span class="badge '+(l.status=='active'?'dark':'')+'">'+(l.status=='active'?'نشطة الآن':(Number(l.hours||0)+' س'))+'</span></td>'
+      +'<td style="font-weight:700;color:var(--ac2);white-space:nowrap">'+(l.status=='active'?'<button class="pill f sm" onclick="checkoutSession(\''+esc(l.logId)+'\')">إنهاء</button>':(fmtNum(chg)+' ل.س'))+'</td>'
+      +'</tr>';
+  }).join('');
+}
 function viewHome(){
   var tr=getTeacher(st.currentTeacherId);
   var active=st.logs.filter(function(l){return l.status=='active'});
   var doneToday=st.logs.filter(function(l){return l.status=='completed'&&l.date==fmtDate(new Date())});
   var hoursToday=doneToday.reduce(function(a,l){return a+Number(l.hours||0)},0);
+  var ft=getFinTotals();
 
-  var h='<div class="hero"><div class="tg">'+tag()+'</div></div>'
-    +'<div class="mu" style="margin:-8px 0 12px">أهلاً '+esc(tr?tr.name:'')+' — جاهزين للانطلاق</div>'
-    +'<div class="kpis">'
-    +'<div class="kpi hi"><small>جلسات نشطة الآن</small><b>'+active.length+'</b></div>'
-    +'<div class="kpi"><small>ساعات مكتملة اليوم</small><b>'+hoursToday.toFixed(1)+' س</b></div>'
+  var h='<div class="hero dk-hero-row">'
+    +'<div><div class="tg">'+tag()+'</div><div class="mu" style="margin-top:4px">أهلاً '+esc(tr?tr.name:'')+' — نظرة مباشرة على المعهد</div></div>'
+    +'<div class="dk-quick">'
+    +'<button class="pill f" onclick="go(2)">+ مسح QR / جلسة جديدة</button>'
+    +'<button class="pill sv" onclick="go(3)">لوحة المدير</button>'
+    +'<button class="pill sv" onclick="pullFromSheet(true)">تحديث الآن</button>'
+    +'</div></div>'
+
+    +'<div class="dk-kpis">'
+    +'<div class="dk-kpi hi"><small>جلسات نشطة الآن</small><b>'+active.length+'</b><span class="sub">'+(active.length?'قيد التشغيل المباشر':'جاهز للبدء')+'</span></div>'
+    +'<div class="dk-kpi"><small>ساعات مكتملة اليوم</small><b>'+hoursToday.toFixed(1)+' س</b><span class="sub">'+doneToday.length+' جلسة اليوم</span></div>'
+    +'<div class="dk-kpi"><small>الطلاب والأساتذة</small><b>'+st.students.length+' / '+st.teachers.length+'</b><span class="sub">مسجّلين على النظام</span></div>'
+    +'<div class="dk-kpi hi"><small>إجمالي الإيرادات (ل.س)</small><b>'+fmtNum(ft.gross)+'</b><span class="sub">حصة المعهد: '+fmtNum(ft.owner)+'</span></div>'
     +'</div>';
 
+  // Active Sessions Grid
   if(active.length){
-    h+='<h3>الجلسات الجارية والمؤقتات</h3>';
+    h+='<h3 style="margin:6px 0 8px">الجلسات الجارية والمؤقتات المباشرة</h3><div class="dk-cards">';
     h+=active.map(function(l){
       var s=findStudent(l.studentId);
       return '<div class="fr">'
@@ -494,19 +712,29 @@ function viewHome(){
         +'<button class="pill f" onclick="checkoutSession(\''+esc(l.logId)+'\')">إنهاء وخروج</button>'
         +'<button class="pill sv" onclick="openNativeAlarm('+(l.alarmAtTs||Date.now()+3600000)+',\''+esc(s?s.name:'')+'\',\''+esc(l.sessionType)+'\')">منبّه الساعة</button>'
         +'</div></div>';
-    }).join('');
+    }).join('')+'</div>';
   }else{
-    h+='<div class="fr clk" onclick="go(2)"><b>ابدأ جلسة جديدة بمسح QR</b><div class="mu" style="margin-top:4px">اضغط هنا أو على زر المسح بالأسفل — التقريب كل 30 دقيقة مع سماح '+st.cfg.graceMinutes+' دقائق</div></div>';
+    h+='<div class="fr clk" onclick="go(2)"><b>ابدأ جلسة جديدة بمسح QR</b><div class="mu" style="margin-top:4px">اضغط هنا أو على زر المسح — التقريب كل 30 دقيقة مع سماح '+st.cfg.graceMinutes+' دقائق</div></div>';
   }
 
-  var recent=st.logs.filter(function(l){return l.status=='completed'}).slice(0,5);
-  if(recent.length){
-    h+='<h3 style="margin-top:8px">آخر الجلسات المكتملة</h3><div class="card">';
-    h+=recent.map(function(l){
-      var s=findStudent(l.studentId);
-      return '<div class="srow" style="padding:10px 0"><span><strong>'+esc(s?s.name:l.studentId)+'</strong><span class="mu">'+esc(l.sessionType)+' • '+esc(l.date)+'</span></span><span class="badge">'+l.hours+' س</span></div>';
-    }).join('')+'</div>';
-  }
+  // Interactive Charts Row
+  h+='<div class="dk-grid2">'
+    +'<div class="dk-panel"><div class="dk-panel-head"><h3>نشاط وساعات الأساتذة</h3><span class="badge">تفاعلي</span></div>'+buildTeacherBars(ft)+'</div>'
+    +'<div class="dk-panel"><div class="dk-panel-head"><h3>التوزيع المالي (40% أولاً)</h3><span class="badge">ل.س</span></div>'+buildDonutSvg(ft)+'</div>'
+    +'</div>';
+
+  // Interactive Searchable Logs Table
+  h+='<div class="dk-panel"><div class="dk-panel-head">'
+    +'<h3>سجل الجلسات المباشر</h3>'
+    +'<div class="dk-filters">'
+    +'<input class="fld" style="width:170px;padding:6px 10px;font-size:12px" placeholder="بحث طالب/أستاذ..." value="'+esc(logQuery)+'" oninput="setLogQuery(this.value)">'
+    +'<button class="dk-chip '+(logFilter=='all'?'on':'')+'" onclick="setLogFilter(\'all\')">الكل</button>'
+    +'<button class="dk-chip '+(logFilter=='active'?'on':'')+'" onclick="setLogFilter(\'active\')">نشطة</button>'
+    +'<button class="dk-chip '+(logFilter=='completed'?'on':'')+'" onclick="setLogFilter(\'completed\')">منتهية</button>'
+    +'</div></div>'
+    +'<div class="dk-table-wrap"><table class="dk-tbl"><thead><tr><th>الطالب</th><th>الأستاذ</th><th>النوع</th><th>التاريخ</th><th>الحالة / الساعات</th><th>التكلفة</th></tr></thead>'
+    +'<tbody id="dk-log-body">'+buildLogRows()+'</tbody></table></div></div>';
+
   return h;
 }
 function updateTimers(){
@@ -520,8 +748,10 @@ function updateTimers(){
     if(bhEl)bhEl.textContent='محتسب: '+calcBilledHours(elapsed/60000)+' س';
     if(pgEl&&l.alarmMinutes>0)pgEl.style.width=Math.min(100,Math.round((elapsed/(l.alarmMinutes*60000))*100))+'%';
   });
+  var clk=$('#dk-clock');
+  if(clk){var d=new Date();clk.textContent=fmtDate(d)+' • '+d.toLocaleTimeString('ar-SY',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
 }
-setInterval(function(){if(st.tab==0&&st.currentTeacherId)updateTimers()},1000);
+setInterval(function(){if(st.currentTeacherId)updateTimers()},1000);
 
 // === View 1: Students Directory + WhatsApp + Add + Printable QR ===
 var stuQuery='';
@@ -756,10 +986,10 @@ function admFin(){
     +'<div class="kpi"><small>صافي الإدارة</small><b>'+fmtNum(mgmt)+'</b></div>'
     +'<div class="kpi hi"><small>حصة الشريك (÷'+pc+')</small><b>'+fmtNum(part)+'</b></div>'
     +'</div>'
-    +'<div class="card"><h3>إعدادات الحساب والتقريب</h3>'
+    +'<div class="dk-grid2 eq"><div class="dk-panel"><h3>إعدادات الحساب والتقريب</h3>'
     +'<div class="row2"><div><label class="lbl">نسبة صاحب المعهد (%)</label><input class="fld" id="c-op" type="number" value="'+op+'"></div><div><label class="lbl">سماح التقريب (دقيقة)</label><input class="fld" id="c-gr" type="number" value="'+st.cfg.graceMinutes+'"></div></div>'
     +'<div class="row2"><div><label class="lbl">متابعة (1–5 طلاب)</label><input class="fld" id="c-f1" type="number" value="'+st.cfg.followRateSmall+'"></div><div><label class="lbl">متابعة (+5 طلاب)</label><input class="fld" id="c-f2" type="number" value="'+st.cfg.followRateGroup+'"></div></div>'
-    +'<button class="pill f btn-full" style="margin-top:10px" onclick="saveFinCfg()">حفظ الإعدادات</button></div>';
+    +'<button class="pill f btn-full" style="margin-top:10px" onclick="saveFinCfg()">حفظ الإعدادات</button></div>'+'<div class="dk-panel"><h3>مخطط التوزيع المالي</h3>'+buildDonutSvg(getFinTotals())+'</div>';+'</div>'
 }
 function saveFinCfg(){
   st.cfg.ownerPct=Number($('#c-op').value||40);
