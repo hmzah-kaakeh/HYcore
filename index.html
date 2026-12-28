@@ -12,6 +12,9 @@
 <meta name="theme-color" content="#0B0E13" media="(prefers-color-scheme: dark)">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
+
 <style>
 :root{--bg:#F4F7FB;--s1:#FFFFFF;--s2:#E7EEF7;--tx:#0B0E13;--mu:#4A5563;--ln:#D3DCE8;--ac:#2C64A8;--ac2:#2C64A8;--ac-d:#1B4479;--ac-l:#6E9BD6;--sv:#A7A8AA;--ink:#0B0E13;--ice:#EEF3F9;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0B0E13;--s1:#131A24;--s2:#1B2531;--tx:#F2F5F9;--mu:#9AA3AF;--ln:#26313F;--ac2:#6E9BD6;color-scheme:dark}}
@@ -271,6 +274,38 @@ nav .mid.on span{color:var(--ac2)}
   .cam-box{max-width:380px;margin:0 auto}
   .kpis{grid-template-columns:repeat(3,1fr);gap:12px}
 }
+
+
+/* === Model 3 Executive Dark Student Statement Preview & Export === */
+.stmt-ovl{position:fixed;inset:0;z-index:70;background:rgba(11,14,19,.82);backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;padding:14px;overflow-y:auto}
+.stmt-bar{width:100%;max-width:794px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px;background:#131A24;border:1px solid #26313F;border-radius:12px;padding:10px 14px;color:#EEF3F9}
+.stmt-bar b{font-size:13px;font-weight:900}
+.stmt-acts{display:flex;gap:8px;flex-wrap:wrap}
+.stmt-scroll{width:100%;display:flex;justify-content:center;overflow-x:auto;padding-bottom:24px}
+.stmt-a4{width:794px;min-height:1123px;background:#fff;color:#0B0E13;font-family:Cairo,Tahoma,sans-serif;display:flex;flex-direction:column;flex:none;box-shadow:0 20px 60px rgba(0,0,0,.45);border-radius:4px;overflow:hidden;direction:rtl;text-align:right}
+.stmt-hero{background:#0B0E13;color:#fff;padding:30px 38px 52px;position:relative;overflow:hidden;display:flex;justify-content:space-between;align-items:center;border-bottom:6px solid #2C64A8}
+.stmt-hero:before{content:"";position:absolute;left:-20px;top:0;bottom:0;width:190px;background:repeating-linear-gradient(115deg,#2C64A8 0 14px,transparent 14px 30px);opacity:.38;pointer-events:none}
+.stmt-hero img{height:80px;position:relative;z-index:2;display:block}
+.stmt-hero-r{text-align:left;position:relative;z-index:2}
+.stmt-badge{display:inline-block;border:1px solid #6E9BD6;color:#6E9BD6;padding:3px 12px;border-radius:99px;font-size:11px;font-weight:700;margin-bottom:6px}
+.stmt-hero-r h1{font-size:26px;font-weight:900;color:#fff;margin:0;line-height:1.2}
+.stmt-hero-r p{font-size:12px;color:#A7A8AA;margin:4px 0 0}
+.stmt-float{margin:-28px 38px 20px;background:#fff;border:1.5px solid #D3DCE8;border-radius:12px;padding:16px 20px;box-shadow:0 10px 26px rgba(11,14,19,.08);display:grid;grid-template-columns:1.3fr repeat(3,1fr);gap:12px;position:relative;z-index:3}
+.stmt-float small{display:block;font-size:10px;color:#3E3E3E;font-weight:700}
+.stmt-float b{font-size:16px;font-weight:900;color:#0B0E13}
+.stmt-float .ac b{color:#2C64A8;font-size:19px}
+.stmt-body{padding:0 38px 22px;flex:1;display:flex;flex-direction:column}
+.stmt-body h3{font-size:14px;font-weight:900;color:#0B0E13;margin:16px 0 8px}
+.stmt-tbl{width:100%;border-collapse:collapse;font-size:12px;border:1px solid #E3EAF2}
+.stmt-tbl th{background:#EEF3F9;color:#0B0E13;font-weight:900;padding:10px 6px;text-align:center;border-bottom:2px solid #2C64A8}
+.stmt-tbl td{padding:9px 6px;border-bottom:1px solid #EEF3F9;text-align:center;color:#0B0E13}
+.stmt-tbl tbody tr:nth-child(even) td{background:#FAFBFD}
+.stmt-pill{background:#0B0E13;color:#EEF3F9;padding:2px 10px;border-radius:99px;font-weight:700;font-size:10px;display:inline-block}
+.stmt-meta{margin-top:22px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stmt-mbox{border:1px solid #D3DCE8;border-radius:8px;padding:11px 14px;font-size:11px;color:#3E3E3E;background:#FAFBFD}
+.stmt-ft{background:#0B0E13;color:#EEF3F9;padding:14px 38px;display:flex;justify-content:space-between;align-items:center;font-size:11px;margin-top:auto}
+.stmt-ft b{color:#6E9BD6;font-size:13px;font-weight:900}
+@media(max-width:830px){.stmt-scroll{justify-content:flex-start}}
 
 </style>
 </head>
@@ -917,14 +952,14 @@ var stuQuery='';
 function viewStudents(){
   var q=stuQuery.trim().toLowerCase();
   var list=st.students.filter(function(s){return !q||s.name.toLowerCase().indexOf(q)!==-1||s.id.toLowerCase().indexOf(q)!==-1});
-  return '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h2 style="margin:0">الطلاب ('+st.students.length+')</h2><div style="display:flex;gap:6px"><button class="pill sv sm" onclick="printAllQR()">طباعة QR</button><button class="pill f sm" onclick="openAddStudent()">+ طالب</button></div></div>'
+  return '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h2 style="margin:0">'+(st.adminUnlocked?'الطلاب ('+st.students.length+')':'الطلاب')+'</h2>'+(st.adminUnlocked?'<div style="display:flex;gap:6px"><button class="pill sv sm" onclick="printAllQR()">طباعة QR</button><button class="pill f sm" onclick="openAddStudent()">+ طالب</button></div>':'')+'</div>'
     +'<input class="fld" placeholder="ابحث باسم الطالب أو رمزه..." value="'+esc(stuQuery)+'" oninput="stuQuery=this.value;render()">'
     +'<div class="card" style="margin-top:10px">'
     +(list.length?list.map(function(s){
       var act=getActiveLog(s.id);
       return '<div class="srow"><span><strong>'+esc(s.name)+'</strong><span class="mu">'+esc(s.id)+(act?' • داخل جلسة الآن':'')+'</span></span>'
         +'<div style="display:flex;gap:6px;flex:none">'
-        +(st.adminUnlocked?'<button class="pill sv sm" onclick="shareStudentWA(\''+esc(s.id)+'\')">واتساب</button>':'')
+        +(st.adminUnlocked?'<button class="pill sv sm" onclick="openStudentStatement(\''+esc(s.id)+'\')">كشف</button>':'')
         +'<button class="pill '+(act?'d':'f')+' sm" onclick="'+(act?'checkoutSession(\''+esc(act.logId)+'\')':'openStartSession(\''+esc(s.id)+'\')')+'">'+(act?'خروج':'بدء')+'</button>'
         +'</div></div>';
     }).join(''):'<p class="mu" style="text-align:center;padding:16px 0">لا يوجد طلاب مطابقون</p>')
@@ -1234,6 +1269,111 @@ function logout(){st.currentTeacherId=null;st.adminUnlocked=false;saveState();sh
 // === Sheet Modal Helpers ===
 function openSheet(html){closeSheet();var d=document.createElement('div');d.className='sheet';d.id='sh';d.innerHTML='<div>'+html+'</div>';d.onclick=function(e){if(e.target==d)closeSheet()};$('#app').appendChild(d)}
 function closeSheet(){var s=$('#sh');if(s)s.remove()}
+
+
+// === Model 3 Executive Dark Student Statement (Preview First -> PDF / PNG Download) ===
+var currentStmtMeta=null;
+function openStudentStatement(sid){
+  var s=findStudent(sid);if(!s)return;
+  var today=fmtDate(new Date());
+  var ref='ST-'+today.slice(0,7);
+  var sLogs=st.logs.filter(function(l){return l.studentId==s.id&&l.status=='completed'}).slice().reverse();
+  var sPays=st.studentPayments.filter(function(p){return p.studentId==s.id||p.name==s.name}).slice().reverse();
+  var totHrs=0,totGross=0;
+  var rows=sLogs.map(function(l){
+    var t=getTeacher(l.teacherId);
+    var chg=(typeof l.studentCharge==='number'&&isFinite(l.studentCharge)&&l.studentCharge>=0)?Math.round(l.studentCharge):calcCharge(s,l);
+    var hrs=Number(l.hours||0);
+    var rate=hrs>0?Math.round(chg/hrs):getStudentRate(s,l.sessionType,l.groupSize||1);
+    totHrs+=hrs;totGross+=chg;
+    return '<tr><td>'+esc(l.date)+'</td><td>'+esc(l.sessionType)+'</td><td>'+esc(t?t.name:(l.teacherName||'—'))+'</td>'
+      +'<td style="direction:ltr">'+esc(l.checkInStr||'')+(l.checkOutStr?' — '+esc(l.checkOutStr):'')+'</td>'
+      +'<td><strong>'+hrs.toFixed(1)+' س</strong></td><td>'+fmtNum(rate)+' ل.س</td><td><strong>'+fmtNum(chg)+' ل.س</strong></td></tr>';
+  }).join('');
+  if(!rows)rows='<tr><td colspan="7" style="color:#6B7280;padding:18px">لا توجد جلسات مكتملة مسجّلة لهذا الطالب بعد</td></tr>';
+  var totPaid=0;
+  var pRows=sPays.map(function(p){
+    var amt=Number(p.amount||0);totPaid+=amt;
+    return '<tr><td>'+esc(p.id)+'</td><td>'+esc(p.date)+'</td><td>'+esc(p.method||'نقدي')+'</td><td>'+esc(p.note||'دفعة حساب')+'</td><td><strong>'+fmtNum(amt)+' ل.س</strong></td><td><span class="stmt-pill">مؤكد</span></td></tr>';
+  }).join('');
+  if(!pRows)pRows='<tr><td colspan="6" style="color:#6B7280;padding:16px">لا توجد دفعات مسجّلة بعد</td></tr>';
+  var bal=Math.round(totGross-totPaid);
+  currentStmtMeta={id:s.id,name:s.name,date:today};
+  closeStatement();
+  var ov=document.createElement('div');
+  ov.id='stmt-ovl';ov.className='stmt-ovl';
+  ov.innerHTML='<div class="stmt-bar"><b>معاينة كشف الطالب — '+esc(s.name)+'</b>'
+    +'<div class="stmt-acts">'
+    +'<button type="button" class="pill f sm" id="btn-stmt-pdf" onclick="downloadStatementPDF()">تحميل PDF</button>'
+    +'<button type="button" class="pill sv sm" id="btn-stmt-png" onclick="downloadStatementPNG()">تحميل PNG</button>'
+    +'<button type="button" class="pill sv sm" onclick="closeStatement()">إغلاق</button>'
+    +'</div></div>'
+    +'<div class="stmt-scroll"><div class="stmt-a4" id="stmt-capture">'
+    +'<div class="stmt-hero"><img src="'+LOGO_D+'" alt="HY CORE"><div class="stmt-hero-r"><span class="stmt-badge">كشف مالي رسمي</span><h1>كشف حساب طالب</h1><p>'+esc(s.id)+' • '+esc(today)+'</p></div></div>'
+    +'<div class="stmt-float">'
+    +'<div><small>اسم الطالب</small><b>'+esc(s.name)+'</b></div>'
+    +'<div><small>إجمالي المطلوب</small><b>'+fmtNum(totGross)+' ل.س</b></div>'
+    +'<div><small>المدفوع</small><b>'+fmtNum(totPaid)+' ل.س</b></div>'
+    +'<div class="ac"><small>الرصيد المتبقي</small><b>'+fmtNum(bal)+' ل.س</b></div>'
+    +'</div>'
+    +'<div class="stmt-body">'
+    +'<h3>تفاصيل الجلسات ('+totHrs.toFixed(1)+' ساعة محتسبة)</h3>'
+    +'<table class="stmt-tbl"><thead><tr><th>التاريخ</th><th>النوع</th><th>الأستاذ</th><th>الوقت</th><th>المحتسب</th><th>السعر</th><th>المبلغ</th></tr></thead><tbody>'+rows+'</tbody></table>'
+    +'<h3>الدفعات المستلمة</h3>'
+    +'<table class="stmt-tbl"><thead><tr><th>رقم الإيصال</th><th>التاريخ</th><th>الطريقة</th><th>مقابل / الفترة</th><th>المبلغ</th><th>الحالة</th></tr></thead><tbody>'+pRows+'</tbody></table>'
+    +'<div class="stmt-meta">'
+    +'<div class="stmt-mbox"><strong>سياسة الاحتساب:</strong> تقريب كل 30 دقيقة مع مهلة سماح '+st.cfg.graceMinutes+' دقائق.</div>'
+    +'<div class="stmt-mbox"><strong>تاريخ الإصدار:</strong> '+esc(today)+' • رقم المرجع: '+esc(ref)+'</div>'
+    +'</div></div>'
+    +'<div class="stmt-ft"><b>صدّقني، رح ترتقي فيك.</b><span>دمشق — الميدان — الكورنيش • 981 768 529 963+ • @hycore.team</span></div>'
+    +'</div></div>';
+  document.body.appendChild(ov);
+}
+function closeStatement(){var el=document.getElementById('stmt-ovl');if(el)el.remove()}
+function renderStmtCanvas(){
+  var el=document.getElementById('stmt-capture');
+  if(!el)return Promise.reject(new Error('No statement element'));
+  if(typeof html2canvas!=='function')return Promise.reject(new Error('مكتبة التصوير قيد التحميل — أعد المحاولة بعد ثوانٍ'));
+  return html2canvas(el,{scale:2,useCORS:true,backgroundColor:'#FFFFFF',logging:false});
+}
+function downloadStatementPNG(){
+  var btn=document.getElementById('btn-stmt-png');
+  if(btn)btn.textContent='جارٍ التجهيز...';
+  renderStmtCanvas().then(function(canvas){
+    var url=canvas.toDataURL('image/png');
+    var a=document.createElement('a');
+    a.href=url;a.download='HYCORE_'+(currentStmtMeta?currentStmtMeta.id:'statement')+'_'+(currentStmtMeta?currentStmtMeta.date:'')+'.png';
+    document.body.appendChild(a);a.click();a.remove();
+    toast('تم تحميل صورة الكشف PNG ✓');
+  }).catch(function(err){
+    toast('تعذّر التصدير: '+(err&&err.message?err.message:'خطأ غير متوقع'));
+  }).finally(function(){if(btn)btn.textContent='تحميل PNG'});
+}
+function downloadStatementPDF(){
+  var btn=document.getElementById('btn-stmt-pdf');
+  if(btn)btn.textContent='جارٍ التجهيز...';
+  renderStmtCanvas().then(function(canvas){
+    var jsPDF=(window.jspdf&&window.jspdf.jsPDF)?window.jspdf.jsPDF:null;
+    if(!jsPDF)throw new Error('مكتبة PDF قيد التحميل — أعد المحاولة بعد ثوانٍ');
+    var imgData=canvas.toDataURL('image/jpeg',0.95);
+    var pdf=new jsPDF({orientation:'p',unit:'mm',format:'a4'});
+    var pw=210,ph=297;
+    var iw=pw,ih=(canvas.height*pw)/canvas.width;
+    var left=ih,pos=0;
+    pdf.addImage(imgData,'JPEG',0,pos,iw,ih);
+    left-=ph;
+    while(left>2){
+      pos=left-ih;
+      pdf.addPage();
+      pdf.addImage(imgData,'JPEG',0,pos,iw,ih);
+      left-=ph;
+    }
+    pdf.save('HYCORE_'+(currentStmtMeta?currentStmtMeta.id:'statement')+'_'+(currentStmtMeta?currentStmtMeta.date:'')+'.pdf');
+    toast('تم تحميل كشف الطالب PDF ✓');
+  }).catch(function(err){
+    toast('تعذّر التصدير: '+(err&&err.message?err.message:'خطأ غير متوقع'));
+  }).finally(function(){if(btn)btn.textContent='تحميل PDF'});
+}
 
 // === Boot ===
 $('#intro').innerHTML='<img src="'+LOGO_D+'" alt="HY CORE"><div class="tg">'+tag()+'</div>';
