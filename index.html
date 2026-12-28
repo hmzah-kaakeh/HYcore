@@ -403,8 +403,33 @@ function getStudentRate(student,sessionType,groupSize){
   }
   return Number(student[SUBJ_KEY[sessionType]||'mathRate']||0);
 }
+function isGroupStudent(student){
+  if(!student)return false;
+  return !!(student.isGroupStudent||String(student.name||'').indexOf('جلسات')!==-1);
+}
+function normalizePayMode(m){
+  var s=String(m||'');
+  if(s.indexOf('نسب')!==-1||s.indexOf('%')!==-1)return 'نسبة %';
+  if(s.indexOf('مقطوع')!==-1)return 'مبلغ مقطوع';
+  if(s.indexOf('مخصص')!==-1||s.indexOf('ساعة')!==-1)return 'سعر ساعة مخصص';
+  return 'افتراضي';
+}
+// Teacher pay rule is OWNED BY THE STUDENT (الطلاب_والأسعار L:M), automatic for ANY teacher!
+function calcTeacherPay(gross,hours,student,teacher,sessionType){
+  var mode=student?normalizePayMode(student.teacherPayMode):'افتراضي';
+  var val=student?Number(student.teacherPayValue||0):0;
+  var h=Number(hours||0),g=Number(gross||0);
+  if(mode=='نسبة %'&&val>0)return {mode:mode,value:val,rate:0,pay:Math.round(g*(val/100))};
+  if(mode=='مبلغ مقطوع'&&val>0)return {mode:mode,value:val,rate:0,pay:Math.round(val)};
+  if(mode=='سعر ساعة مخصص'&&val>0)return {mode:mode,value:val,rate:val,pay:Math.round(h*val)};
+  var defRate=teacher?(sessionType=='متابعة'?Number(teacher.followRate||0):Number(teacher.sciRate||0)):0;
+  return {mode:'افتراضي',value:defRate,rate:defRate,pay:Math.round(h*defRate)};
+}
 function calcCharge(student,log){
-  return Math.round(Number(log.hours||0)*getStudentRate(student,log.sessionType,log.groupSize||1));
+  var grp=Math.max(1,Number((log&&log.groupSize)||1));
+  var mult=isGroupStudent(student)?grp:1;
+  var unit=getStudentRate(student,log.sessionType,grp);
+  return Math.round(Number(log.hours||0)*unit*mult);
 }
 function findStudent(q){
   var c=String(q||'').trim();if(!c)return null;
@@ -476,7 +501,7 @@ function pullFromSheet(showToast,isRetry){
         saveState();
         setSyncUI('ok','متزامن ✓');
         try{render()}catch(e){}
-        if(showToast)toast('تمت المزامنة الكاملة ✓'+(d.version=='v5'?'':' (حدّث Apps Script إلى v5)'));
+        if(showToast)toast('تمت المزامنة الكاملة ✓'+(d.version=='v6'?'':' (حدّث Apps Script إلى v6)'));
         // Flush any queued writes
         flushPendingSync();
         return true;
@@ -581,7 +606,7 @@ function buildNav(){
   });
   var ind=$('#ind');if(ind){ind.style.setProperty('--i',st.tab);ind.style.opacity=st.tab==2?0:1}
   var nbl=$('#nb-logo');if(nbl)nbl.src=isDark()?LOGO_D:LOGO_L;
-  var dkt=$('#dk-title');if(dkt&&NAV_ITEMS[st.tab])dkt.textContent=st.tab==0?'لوحة التحكم المباشرة':NAV_ITEMS[st.tab][0];
+  var dkt=$('#dk-title');if(dkt&&NAV_ITEMS[st.tab])dkt.textContent=st.tab==0?(st.adminUnlocked?'لوحة التحكم المباشرة':'جلساتي المباشرة'):NAV_ITEMS[st.tab][0];
   var nf=$('#nav-foot');
   if(nf){
     var tr=getTeacher(st.currentTeacherId);
@@ -685,7 +710,7 @@ function getFinTotals(){
     var s=findStudent(l.studentId),t=getTeacher(l.teacherId);
     // Lock historical Sheet values when present so future rate edits never rewrite past balances
     var chg=(typeof l.studentCharge==='number'&&isFinite(l.studentCharge)&&l.studentCharge>=0)?Math.round(l.studentCharge):(s?calcCharge(s,l):0);
-    var tp=(typeof l.teacherPay==='number'&&isFinite(l.teacherPay)&&l.teacherPay>=0)?Math.round(l.teacherPay):(t?Math.round(Number(l.hours||0)*(l.sessionType=='متابعة'?Number(t.followRate||0):Number(t.sciRate||0))):0);
+    var tp=(typeof l.teacherPay==='number'&&isFinite(l.teacherPay)&&l.teacherPay>=0)?Math.round(l.teacherPay):calcTeacherPay(chg,l.hours,s,t,l.sessionType).pay;
     gross+=chg;tTotal+=tp;
     if(t){
       if(!perT[t.id])perT[t.id]={id:t.id,name:t.name,subject:t.subject||'',hrs:0,sessions:0,rev:0,pay:0};
@@ -760,27 +785,76 @@ function buildLogRows(){
 }
 function viewHome(){
   var tr=getTeacher(st.currentTeacherId);
-  var active=st.logs.filter(function(l){return l.status=='active'});
-  var doneToday=st.logs.filter(function(l){return l.status=='completed'&&l.date==fmtDate(new Date())});
-  var hoursToday=doneToday.reduce(function(a,l){return a+Number(l.hours||0)},0);
-  var ft=getFinTotals();
+  var isAdm=!!st.adminUnlocked;
+  var myActive=st.logs.filter(function(l){return l.status=='active'&&(isAdm||l.teacherId==st.currentTeacherId)});
+  var myDoneToday=st.logs.filter(function(l){return l.status=='completed'&&l.date==fmtDate(new Date())&&(isAdm||l.teacherId==st.currentTeacherId)});
+  var hoursToday=myDoneToday.reduce(function(a,l){return a+Number(l.hours||0)},0);
 
+  // === TEACHER VIEW (Clean, Private, Zero Institute Financials / Other Teachers / Revenue!) ===
+  if(!isAdm){
+    var h='<div class="hero dk-hero-row">'
+      +'<div><div class="tg">'+tag()+'</div><div class="mu" style="margin-top:4px">أهلاً '+esc(tr?tr.name:'')+' — جاهزين للجلسات</div></div>'
+      +'<div class="dk-quick">'
+      +'<button class="pill f" onclick="go(2)">+ مسح QR / بدء جلسة</button>'
+      +'<button class="pill sv" onclick="pullFromSheet(true)">تحديث</button>'
+      +'</div></div>'
+      +'<div class="kpis">'
+      +'<div class="kpi hi"><small>جلساتك النشطة الآن</small><b>'+myActive.length+'</b></div>'
+      +'<div class="kpi"><small>ساعاتك اليوم</small><b>'+hoursToday.toFixed(1)+' س</b></div>'
+      +'</div>';
+
+    if(myActive.length){
+      h+='<h3 style="margin:6px 0 8px">جلساتك الجارية والمؤقتات</h3><div class="dk-cards">';
+      h+=myActive.map(function(l){
+        var s=findStudent(l.studentId);
+        return '<div class="fr">'
+          +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">'
+          +'<div><strong style="font-size:15px">'+esc(s?s.name:l.studentId)+'</strong><div class="mu">'+esc(l.sessionType)+' • دخول '+esc(l.checkInStr)+(l.groupSize>1?' • '+l.groupSize+' طلاب':'')+'</div></div>'
+          +'<span class="badge">'+esc(l.logId)+'</span>'
+          +'</div>'
+          +'<div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:10px">'
+          +'<span class="timer-big" data-tm="'+esc(l.logId)+'">00:00:00</span>'
+          +'<span class="badge dark" data-bh="'+esc(l.logId)+'">محتسب: 0.5 س</span>'
+          +'</div>'
+          +'<div class="trk"><i data-pg="'+esc(l.logId)+'"></i></div>'
+          +'<div class="row2" style="margin-top:12px">'
+          +'<button class="pill f" onclick="checkoutSession(\''+esc(l.logId)+'\')">إنهاء وخروج</button>'
+          +'<button class="pill sv" onclick="openNativeAlarm('+(l.alarmAtTs||Date.now()+3600000)+',\''+esc(s?s.name:'')+'\',\''+esc(l.sessionType)+'\')">منبّه الساعة</button>'
+          +'</div></div>';
+      }).join('')+'</div>';
+    }else{
+      h+='<div class="fr clk" onclick="go(2)"><b>ابدأ جلسة جديدة بمسح QR</b><div class="mu" style="margin-top:4px">اضغط هنا أو على زر المسح لتسجيل دخول طالب</div></div>';
+    }
+
+    var myRecent=st.logs.filter(function(l){return l.status=='completed'&&l.teacherId==st.currentTeacherId}).slice(0,6);
+    if(myRecent.length){
+      h+='<h3 style="margin-top:12px">آخر جلساتك المكتملة</h3><div class="card">';
+      h+=myRecent.map(function(l){
+        var s=findStudent(l.studentId);
+        return '<div class="srow" style="padding:10px 0"><span><strong>'+esc(s?s.name:l.studentId)+'</strong><span class="mu">'+esc(l.sessionType)+' • '+esc(l.date)+'</span></span><span class="badge">'+l.hours+' س</span></div>';
+      }).join('')+'</div>';
+    }
+    return h;
+  }
+
+  // === DIRECTOR VIEW (Full Command Dashboard — Password Protected!) ===
+  var active=myActive;
+  var ft=getFinTotals();
   var h='<div class="hero dk-hero-row">'
-    +'<div><div class="tg">'+tag()+'</div><div class="mu" style="margin-top:4px">أهلاً '+esc(tr?tr.name:'')+' — نظرة مباشرة على المعهد</div></div>'
+    +'<div><div class="tg">'+tag()+'</div><div class="mu" style="margin-top:4px">لوحة القيادة المباشرة — صلاحية المدير مفعّلة</div></div>'
     +'<div class="dk-quick">'
     +'<button class="pill f" onclick="go(2)">+ مسح QR / جلسة جديدة</button>'
-    +'<button class="pill sv" onclick="go(3)">لوحة المدير</button>'
+    +'<button class="pill sv" onclick="go(3)">إدارة الدفعات والإعدادات</button>'
     +'<button class="pill sv" onclick="pullFromSheet(true)">تحديث الآن</button>'
     +'</div></div>'
 
     +'<div class="dk-kpis">'
     +'<div class="dk-kpi hi"><small>جلسات نشطة الآن</small><b>'+active.length+'</b><span class="sub">'+(active.length?'قيد التشغيل المباشر':'جاهز للبدء')+'</span></div>'
-    +'<div class="dk-kpi"><small>ساعات مكتملة اليوم</small><b>'+hoursToday.toFixed(1)+' س</b><span class="sub">'+doneToday.length+' جلسة اليوم</span></div>'
+    +'<div class="dk-kpi"><small>ساعات مكتملة اليوم</small><b>'+hoursToday.toFixed(1)+' س</b><span class="sub">'+myDoneToday.length+' جلسة اليوم</span></div>'
     +'<div class="dk-kpi"><small>الطلاب والأساتذة</small><b>'+st.students.length+' / '+st.teachers.length+'</b><span class="sub">مسجّلين على النظام</span></div>'
     +'<div class="dk-kpi hi"><small>إجمالي الإيرادات (ل.س)</small><b>'+fmtNum(ft.gross)+'</b><span class="sub">حصة المعهد: '+fmtNum(ft.owner)+'</span></div>'
     +'</div>';
 
-  // Active Sessions Grid
   if(active.length){
     h+='<h3 style="margin:6px 0 8px">الجلسات الجارية والمؤقتات المباشرة</h3><div class="dk-cards">';
     h+=active.map(function(l){
@@ -804,13 +878,11 @@ function viewHome(){
     h+='<div class="fr clk" onclick="go(2)"><b>ابدأ جلسة جديدة بمسح QR</b><div class="mu" style="margin-top:4px">اضغط هنا أو على زر المسح — التقريب كل 30 دقيقة مع سماح '+st.cfg.graceMinutes+' دقائق</div></div>';
   }
 
-  // Interactive Charts Row
   h+='<div class="dk-grid2">'
     +'<div class="dk-panel"><div class="dk-panel-head"><h3>نشاط وساعات الأساتذة</h3><span class="badge">تفاعلي</span></div>'+buildTeacherBars(ft)+'</div>'
-    +'<div class="dk-panel"><div class="dk-panel-head"><h3>التوزيع المالي (40% أولاً)</h3><span class="badge">ل.س</span></div>'+buildDonutSvg(ft)+'</div>'
+    +'<div class="dk-panel"><div class="dk-panel-head"><h3>التوزيع المالي ('+ft.op+'% أولاً)</h3><span class="badge">ل.س</span></div>'+buildDonutSvg(ft)+'</div>'
     +'</div>';
 
-  // Interactive Searchable Logs Table
   h+='<div class="dk-panel"><div class="dk-panel-head">'
     +'<h3>سجل الجلسات المباشر</h3>'
     +'<div class="dk-filters">'
@@ -852,7 +924,7 @@ function viewStudents(){
       var act=getActiveLog(s.id);
       return '<div class="srow"><span><strong>'+esc(s.name)+'</strong><span class="mu">'+esc(s.id)+(act?' • داخل جلسة الآن':'')+'</span></span>'
         +'<div style="display:flex;gap:6px;flex:none">'
-        +'<button class="pill sv sm" onclick="shareStudentWA(\''+esc(s.id)+'\')">واتساب</button>'
+        +(st.adminUnlocked?'<button class="pill sv sm" onclick="shareStudentWA(\''+esc(s.id)+'\')">واتساب</button>':'')
         +'<button class="pill '+(act?'d':'f')+' sm" onclick="'+(act?'checkoutSession(\''+esc(act.logId)+'\')':'openStartSession(\''+esc(s.id)+'\')')+'">'+(act?'خروج':'بدء')+'</button>'
         +'</div></div>';
     }).join(''):'<p class="mu" style="text-align:center;padding:16px 0">لا يوجد طلاب مطابقون</p>')
@@ -866,14 +938,18 @@ function openAddStudent(){
     +'<label class="lbl">الاسم الكامل</label><input class="fld" id="ns-name" placeholder="اسم الطالب">'
     +'<div class="row2"><div><label class="lbl">متابعة (ل.س/س)</label><input class="fld" id="ns-f" type="number" value="'+st.cfg.followRateSmall+'"></div><div><label class="lbl">رياضيات</label><input class="fld" id="ns-m" type="number" value="35000"></div></div>'
     +'<div class="row3"><div><label class="lbl">فيزياء</label><input class="fld" id="ns-p" type="number" value="35000"></div><div><label class="lbl">إنجليزي</label><input class="fld" id="ns-e" type="number" value="30000"></div><div><label class="lbl">عربي</label><input class="fld" id="ns-a" type="number" value="25000"></div></div>'
-    +'<button class="pill f btn-full" style="margin-top:6px" onclick="saveNewStudent()">حفظ الطالب وإضافة للجدول</button>'
+    +'<div class="card" style="margin:6px 0;padding:10px;background:var(--s2)"><b style="font-size:12px">قاعدة حساب الأستاذ (تلقائية لكل الأساتذة — تخص الطالب)</b><div class="row2" style="margin-top:4px"><div><label class="lbl">طريقة الحساب</label><select class="fld" id="ns-tm"><option value="افتراضي">السعر الافتراضي للأستاذ</option><option value="نسبة %">نسبة % من كامل المبلغ</option><option value="سعر ساعة مخصص">سعر ساعة مخصص (ل.س)</option><option value="مبلغ مقطوع">مبلغ مقطوع للجلسة (ل.س)</option></select></div><div><label class="lbl">القيمة (% أو ل.س)</label><input class="fld" id="ns-tv" type="number" step="any" value="0" placeholder="مثال: 37.5 أو 50000"></div></div></div><button class="pill f btn-full" style="margin-top:6px" onclick="saveNewStudent()">حفظ الطالب وإضافة للجدول</button>'
     +'<button class="back" onclick="closeSheet()">إلغاء</button>');
 }
 function saveNewStudent(){
+  var sName=($('#ns-name').value||'').trim();
   var s={
-    id:($('#ns-id').value||'').trim(),name:($('#ns-name').value||'').trim(),
+    id:($('#ns-id').value||'').trim(),name:sName,
     followRate:Number($('#ns-f').value||0),mathRate:Number($('#ns-m').value||0),
-    physRate:Number($('#ns-p').value||0),engRate:Number($('#ns-e').value||0),arabRate:Number($('#ns-a').value||0)
+    physRate:Number($('#ns-p').value||0),engRate:Number($('#ns-e').value||0),arabRate:Number($('#ns-a').value||0),
+    teacherPayMode:$('#ns-tm')?$('#ns-tm').value:'افتراضي',
+    teacherPayValue:$('#ns-tv')?Number($('#ns-tv').value||0):0,
+    isGroupStudent:sName.indexOf('جلسات')!==-1
   };
   if(!s.id||!s.name){toast('أدخل الرمز والاسم');return}
   st.students.push(s);saveState();
@@ -978,7 +1054,8 @@ var selAlarmMin=60,selGroupSize=1;
 function openStartSession(sid){
   var s=findStudent(sid);if(!s)return;
   selAlarmMin=60;selGroupSize=1;
-  openSheet('<div style="text-align:center"><span class="badge">بدء جلسة جديدة</span><h3 style="margin:6px 0 0;font-size:18px">'+esc(s.name)+'</h3><span class="mu">'+esc(s.id)+'</span></div>'
+  var isGrp=isGroupStudent(s);
+  openSheet('<div style="text-align:center"><span class="badge">'+(isGrp?'جلسة جماعية (× عدد الطلاب)':'بدء جلسة جديدة')+'</span><h3 style="margin:6px 0 0;font-size:18px">'+esc(s.name)+'</h3><span class="mu">'+esc(s.id)+'</span></div>'    +(isGrp?'<div class="card" style="margin:4px 0;padding:10px;border-color:var(--ac);background:var(--s2)"><label class="lbl" style="margin:0 0 4px;color:var(--ac2)">عدد الطلاب في الجلسة (سيُضرب السعر × العدد تلقائياً)</label><input class="fld" id="grp-cnt" type="number" min="1" max="500" value="1" oninput="selGroupSize=Math.max(1,Number(this.value||1))"></div>':'')
     +'<div class="card" style="margin:4px 0;padding:10px">'
     +'<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-weight:700;font-size:12px">منبّه انتهاء الجلسة:</span><span class="ac" style="font-weight:900;font-size:12px" id="al-lbl">60 دقيقة</span></div>'
     +'<div class="row4" style="margin-top:6px"><button type="button" class="pill f sm" onclick="pickAlarm(60,this)">ساعة</button><button type="button" class="pill sv sm" onclick="pickAlarm(90,this)">ساعة ونص</button><button type="button" class="pill sv sm" onclick="pickAlarm(120,this)">ساعتين</button><button type="button" class="pill sv sm" onclick="pickAlarm(0,this)">بدون</button></div>'
@@ -1029,8 +1106,10 @@ function checkoutSession(logId){
   cancelSwAlarm(log.logId);saveState();
   var chg=s?calcCharge(s,log):0;
   var f=log.sessionType=='متابعة';
-    var tRate=tr?(log.sessionType=='متابعة'?Number(tr.followRate||0):Number(tr.sciRate||0)):0;
-  var tPay=Math.round(Number(log.hours||0)*tRate);
+    var tc=calcTeacherPay(chg,log.hours,s,tr,log.sessionType);
+  var tRate=tc.rate;
+  var tPay=tc.pay;
+  log.teacherPayMode=tc.mode;log.teacherPayValue=tc.value;
   log.studentCharge=chg;log.teacherPay=tPay;saveState();
   var sRate=log.hours>0?Math.round(chg/log.hours):0;
   pushToSheet({
