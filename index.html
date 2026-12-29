@@ -276,35 +276,44 @@ nav .mid.on span{color:var(--ac2)}
 }
 
 
-/* === Model 3 Executive Dark Student Statement Preview & Export === */
+/* === Model 3 Executive Dark Student Statement Preview & Export (v9) === */
 .stmt-ovl{position:fixed;inset:0;z-index:70;background:rgba(11,14,19,.82);backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;padding:14px;overflow-y:auto}
-.stmt-bar{width:100%;max-width:794px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px;background:#131A24;border:1px solid #26313F;border-radius:12px;padding:10px 14px;color:#EEF3F9}
+.stmt-bar{width:100%;max-width:794px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;background:#131A24;border:1px solid #26313F;border-radius:12px;padding:10px 14px;color:#EEF3F9}
+.stmt-bar-left{display:flex;flex-direction:column;gap:6px}
 .stmt-bar b{font-size:13px;font-weight:900}
-.stmt-acts{display:flex;gap:8px;flex-wrap:wrap}
+.stmt-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.stmt-tab{background:#1D2735;color:#A7B6C8;border:1px solid #2E3C4F;border-radius:8px;padding:5px 12px;font-family:Cairo,Tahoma,sans-serif;font-size:11px;font-weight:700;cursor:pointer;transition:.15s}
+.stmt-tab.on{background:#2C64A8;color:#fff;border-color:#6E9BD6}
+.stmt-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .stmt-scroll{width:100%;display:flex;justify-content:center;overflow-x:auto;padding-bottom:24px}
-.stmt-a4{width:794px;min-height:1123px;background:#fff;color:#0B0E13;font-family:Cairo,Tahoma,sans-serif;display:flex;flex-direction:column;flex:none;box-shadow:0 20px 60px rgba(0,0,0,.45);border-radius:4px;overflow:hidden;direction:rtl;text-align:right}
-.stmt-hero{background:#0B0E13;color:#fff;padding:30px 38px 52px;position:relative;overflow:hidden;display:flex;justify-content:space-between;align-items:center;border-bottom:6px solid #2C64A8}
-.stmt-hero:before{content:"";position:absolute;left:-20px;top:0;bottom:0;width:190px;background:repeating-linear-gradient(115deg,#2C64A8 0 14px,transparent 14px 30px);opacity:.38;pointer-events:none}
+.stmt-a4{position:relative;width:794px;min-height:1123px;background:#fff;color:#0B0E13;font-family:Cairo,Tahoma,sans-serif;display:flex;flex-direction:column;flex:none;box-shadow:0 20px 60px rgba(0,0,0,.45);border-radius:4px;overflow:hidden;direction:rtl;text-align:right}
+.stmt-stripes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.stmt-hero{background:#0B0E13;color:#fff;padding:30px 38px 52px;position:relative;z-index:2;overflow:hidden;display:flex;justify-content:space-between;align-items:center;border-bottom:6px solid #2C64A8}
+.stmt-hero-stripes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 .stmt-hero img{height:80px;position:relative;z-index:2;display:block}
 .stmt-hero-r{text-align:left;position:relative;z-index:2}
 .stmt-badge{display:inline-block;border:1px solid #6E9BD6;color:#6E9BD6;padding:3px 12px;border-radius:99px;font-size:11px;font-weight:700;margin-bottom:6px}
 .stmt-hero-r h1{font-size:26px;font-weight:900;color:#fff;margin:0;line-height:1.2}
 .stmt-hero-r p{font-size:12px;color:#A7A8AA;margin:4px 0 0}
-.stmt-float{margin:-28px 38px 20px;background:#fff;border:1.5px solid #D3DCE8;border-radius:12px;padding:16px 20px;box-shadow:0 10px 26px rgba(11,14,19,.08);display:grid;grid-template-columns:1.3fr repeat(3,1fr);gap:12px;position:relative;z-index:3}
+.stmt-float{margin:-28px 38px 20px;background:rgba(255,255,255,.97);border:1.5px solid #D3DCE8;border-radius:12px;padding:16px 20px;box-shadow:0 10px 26px rgba(11,14,19,.08);display:grid;grid-template-columns:1.3fr repeat(3,1fr);gap:12px;position:relative;z-index:3}
 .stmt-float small{display:block;font-size:10px;color:#3E3E3E;font-weight:700}
 .stmt-float b{font-size:16px;font-weight:900;color:#0B0E13}
 .stmt-float .ac b{color:#2C64A8;font-size:19px}
-.stmt-body{padding:0 38px 22px;flex:1;display:flex;flex-direction:column}
+.stmt-body{padding:0 38px 22px;flex:1;display:flex;flex-direction:column;position:relative;z-index:2}
 .stmt-body h3{font-size:14px;font-weight:900;color:#0B0E13;margin:16px 0 8px}
-.stmt-tbl{width:100%;border-collapse:collapse;font-size:12px;border:1px solid #E3EAF2}
+.stmt-tbl{width:100%;border-collapse:collapse;font-size:12px;border:1px solid #D8E2EE;background:rgba(255,255,255,.90)}
 .stmt-tbl th{background:#EEF3F9;color:#0B0E13;font-weight:900;padding:10px 6px;text-align:center;border-bottom:2px solid #2C64A8}
-.stmt-tbl td{padding:9px 6px;border-bottom:1px solid #EEF3F9;text-align:center;color:#0B0E13}
-.stmt-tbl tbody tr:nth-child(even) td{background:#FAFBFD}
+.stmt-tbl td{padding:9px 6px;border-bottom:1px solid #E8EEF6;text-align:center;color:#0B0E13}
+.stmt-tbl tbody tr:nth-child(even) td{background:rgba(238,243,249,.42)}
+.stmt-sub{display:block;font-size:10px;color:#2C64A8;font-weight:700;margin-top:2px}
 .stmt-pill{background:#0B0E13;color:#EEF3F9;padding:2px 10px;border-radius:99px;font-weight:700;font-size:10px;display:inline-block}
+.stmt-pill.part{background:#2C64A8;color:#fff}
 .stmt-meta{margin-top:22px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.stmt-mbox{border:1px solid #D3DCE8;border-radius:8px;padding:11px 14px;font-size:11px;color:#3E3E3E;background:#FAFBFD}
-.stmt-ft{background:#0B0E13;color:#EEF3F9;padding:14px 38px;display:flex;justify-content:space-between;align-items:center;font-size:11px;margin-top:auto}
+.stmt-mbox{border:1px solid #D3DCE8;border-radius:8px;padding:11px 14px;font-size:11px;color:#3E3E3E;background:rgba(250,251,253,.94)}
+.stmt-due-ok{border:1.5px solid #2C64A8;background:rgba(238,243,249,.88);color:#1B4479;border-radius:10px;padding:20px;text-align:center;font-weight:900;font-size:14px;margin-top:8px}
+.stmt-ft{background:#0B0E13;color:#EEF3F9;padding:14px 38px;display:flex;justify-content:space-between;align-items:center;font-size:11px;margin-top:auto;position:relative;z-index:2;border-top:3px solid #2C64A8}
 .stmt-ft b{color:#6E9BD6;font-size:13px;font-weight:900}
+.stmt-ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}
 @media(max-width:830px){.stmt-scroll{justify-content:flex-start}}
 
 </style>
@@ -1258,7 +1267,7 @@ function viewMe(){
     +'<div class="card"><h3>المزامنة مع Google Sheet</h3>'
     +'<button class="pill f btn-full" onclick="pullFromSheet(true)">تحديث البيانات الآن</button>'
     +'<button class="pill sv btn-full" style="margin-top:8px" onclick="logout()">تسجيل الخروج</button></div>'
-    +'<div style="text-align:center;margin:24px 0 8px"><img src="'+(isDark()?LOGO_D:LOGO_L)+'" alt="HY CORE" style="width:105px"><div class="mu" style="margin-top:6px;font-weight:700">'+tag()+'</div><div class="mu" style="margin-top:4px;font-size:11px">دمشق — الميدان — الكورنيش • 981 768 529 +963</div></div>';
+    +'<div style="text-align:center;margin:24px 0 8px"><img src="'+(isDark()?LOGO_D:LOGO_L)+'" alt="HY CORE" style="width:105px"><div class="mu" style="margin-top:6px;font-weight:700">'+tag()+'</div><div class="mu" style="margin-top:4px;font-size:11px">دمشق — الميدان — الكورنيش • <span dir="ltr" style="unicode-bidi:isolate;display:inline-block">+963981768529</span></div></div>';
 }
 function enableNotifs(){
   if(!('Notification' in window)){toast('المتصفح لا يدعم الإشعارات');return}
@@ -1271,105 +1280,186 @@ function openSheet(html){closeSheet();var d=document.createElement('div');d.clas
 function closeSheet(){var s=$('#sh');if(s)s.remove()}
 
 
-// === Model 3 Executive Dark Student Statement (Preview First -> PDF / PNG Download) ===
+// === Model 3 Executive Dark Student Statement & Due Invoice (v9) ===
 var currentStmtMeta=null;
-function openStudentStatement(sid){
+function stmtStripesSVG(cls,w,h,color,opacity,step,sw,xStart,xEnd){
+  var polys='';
+  var slope=Math.round(h*0.36);
+  for(var x=xStart;x<xEnd;x+=step){
+    polys+='<polygon points="'+x+',0 '+(x+sw)+',0 '+(x+sw-slope)+','+h+' '+(x-slope)+','+h+'" fill="'+color+'" fill-opacity="'+opacity+'"/>';
+  }
+  return '<svg class="'+cls+'" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+polys+'</svg>';
+}
+function openStudentStatement(sid,mode){
   var s=findStudent(sid);if(!s)return;
+  var m=(mode==='due')?'due':'full';
   var today=fmtDate(new Date());
-  var ref='ST-'+today.slice(0,7);
-  var sLogs=st.logs.filter(function(l){return l.studentId==s.id&&l.status=='completed'}).slice().reverse();
-  var sPays=st.studentPayments.filter(function(p){return p.studentId==s.id||p.name==s.name}).slice().reverse();
+  var ref=(m==='due'?'INV-':'ST-')+today.slice(0,7);
+  var allLogs=st.logs.filter(function(l){return l.studentId==s.id&&l.status=='completed'}).slice();
+  var sPays=st.studentPayments.filter(function(p){return p.studentId==s.id||p.name==s.name}).slice();
+  var totPaid=0;
+  sPays.forEach(function(p){totPaid+=Number(p.amount||0)});
+
   var totHrs=0,totGross=0;
-  var rows=sLogs.map(function(l){
+  var enriched=allLogs.map(function(l){
     var t=getTeacher(l.teacherId);
     var chg=(typeof l.studentCharge==='number'&&isFinite(l.studentCharge)&&l.studentCharge>=0)?Math.round(l.studentCharge):calcCharge(s,l);
     var hrs=Number(l.hours||0);
     var rate=hrs>0?Math.round(chg/hrs):getStudentRate(s,l.sessionType,l.groupSize||1);
     totHrs+=hrs;totGross+=chg;
-    return '<tr><td>'+esc(l.date)+'</td><td>'+esc(l.sessionType)+'</td><td>'+esc(t?t.name:(l.teacherName||'—'))+'</td>'
-      +'<td style="direction:ltr">'+esc(l.checkInStr||'')+(l.checkOutStr?' — '+esc(l.checkOutStr):'')+'</td>'
-      +'<td><strong>'+hrs.toFixed(1)+' س</strong></td><td>'+fmtNum(rate)+' ل.س</td><td><strong>'+fmtNum(chg)+' ل.س</strong></td></tr>';
-  }).join('');
-  if(!rows)rows='<tr><td colspan="7" style="color:#6B7280;padding:18px">لا توجد جلسات مكتملة مسجّلة لهذا الطالب بعد</td></tr>';
-  var totPaid=0;
-  var pRows=sPays.map(function(p){
-    var amt=Number(p.amount||0);totPaid+=amt;
-    return '<tr><td>'+esc(p.id)+'</td><td>'+esc(p.date)+'</td><td>'+esc(p.method||'نقدي')+'</td><td>'+esc(p.note||'دفعة حساب')+'</td><td><strong>'+fmtNum(amt)+' ل.س</strong></td><td><span class="stmt-pill">مؤكد</span></td></tr>';
-  }).join('');
-  if(!pRows)pRows='<tr><td colspan="6" style="color:#6B7280;padding:16px">لا توجد دفعات مسجّلة بعد</td></tr>';
+    return {l:l,tName:t?t.name:(l.teacherName||'—'),chg:chg,hrs:hrs,rate:rate,sortKey:(l.date||'')+'|'+(l.checkInStr||'')+'|'+(l.id||'')};
+  });
   var bal=Math.round(totGross-totPaid);
-  currentStmtMeta={id:s.id,name:s.name,date:today};
+
+  var floatHtml='',bodyHtml='',badgeTxt='',titleTxt='',filePrefix='';
+  if(m==='full'){
+    badgeTxt='كشف مالي رسمي';
+    titleTxt='كشف حساب طالب';
+    filePrefix='HYCORE_STMT_';
+    var rows=enriched.slice().reverse().map(function(it){
+      var l=it.l;
+      return '<tr><td>'+esc(l.date)+'</td><td>'+esc(l.sessionType)+'</td><td>'+esc(it.tName)+'</td>'
+        +'<td style="direction:ltr">'+esc(l.checkInStr||'')+(l.checkOutStr?' — '+esc(l.checkOutStr):'')+'</td>'
+        +'<td><strong>'+it.hrs.toFixed(1)+' س</strong></td><td>'+fmtNum(it.rate)+' ل.س</td><td><strong>'+fmtNum(it.chg)+' ل.س</strong></td></tr>';
+    }).join('');
+    if(!rows)rows='<tr><td colspan="7" style="color:#6B7280;padding:18px">لا توجد جلسات مكتملة مسجّلة لهذا الطالب بعد</td></tr>';
+    var pRows=sPays.slice().reverse().map(function(p){
+      var amt=Number(p.amount||0);
+      return '<tr><td>'+esc(p.id)+'</td><td>'+esc(p.date)+'</td><td>'+esc(p.method||'نقدي')+'</td><td>'+esc(p.note||'دفعة حساب')+'</td><td><strong>'+fmtNum(amt)+' ل.س</strong></td><td><span class="stmt-pill">مؤكد</span></td></tr>';
+    }).join('');
+    if(!pRows)pRows='<tr><td colspan="6" style="color:#6B7280;padding:16px">لا توجد دفعات مسجّلة بعد</td></tr>';
+    floatHtml='<div><small>اسم الطالب</small><b>'+esc(s.name)+'</b></div>'
+      +'<div><small>إجمالي المطلوب</small><b>'+fmtNum(totGross)+' ل.س</b></div>'
+      +'<div><small>المدفوع</small><b>'+fmtNum(totPaid)+' ل.س</b></div>'
+      +'<div class="ac"><small>الرصيد المتبقي</small><b>'+fmtNum(bal)+' ل.س</b></div>';
+    bodyHtml='<h3>تفاصيل الجلسات ('+totHrs.toFixed(1)+' ساعة محتسبة)</h3>'
+      +'<table class="stmt-tbl"><thead><tr><th>التاريخ</th><th>النوع</th><th>الأستاذ</th><th>الوقت</th><th>المحتسب</th><th>السعر</th><th>المبلغ</th></tr></thead><tbody>'+rows+'</tbody></table>'
+      +'<h3>الدفعات المستلمة</h3>'
+      +'<table class="stmt-tbl"><thead><tr><th>رقم الإيصال</th><th>التاريخ</th><th>الطريقة</th><th>مقابل / الفترة</th><th>المبلغ</th><th>الحالة</th></tr></thead><tbody>'+pRows+'</tbody></table>'
+      +'<div class="stmt-meta">'
+      +'<div class="stmt-mbox"><strong>نوع المستند:</strong> كشف حساب كامل دائم ('+enriched.length+' جلسة • '+sPays.length+' دفعة)</div>'
+      +'<div class="stmt-mbox"><strong>تاريخ الإصدار:</strong> '+esc(today)+' • رقم المرجع: <span class="stmt-ltr">'+esc(ref)+'</span></div>'
+      +'</div>';
+  }else{
+    badgeTxt='فاتورة مستحقة';
+    titleTxt='فاتورة المطلوب';
+    filePrefix='HYCORE_INV_';
+    var chrono=enriched.slice().sort(function(a,b){return a.sortKey<b.sortKey?-1:(a.sortKey>b.sortKey?1:0)});
+    var remPay=totPaid;
+    var dueItems=[];
+    chrono.forEach(function(it){
+      if(remPay>=it.chg){remPay-=it.chg;return;}
+      var paidOnThis=Math.max(0,Math.round(remPay));
+      var dueOnThis=Math.round(it.chg-paidOnThis);
+      remPay=0;
+      dueItems.push({l:it.l,tName:it.tName,hrs:it.hrs,rate:it.rate,chg:it.chg,paidPart:paidOnThis,due:dueOnThis});
+    });
+    var dueTotal=0,dueHrs=0;
+    dueItems.forEach(function(d){dueTotal+=d.due;dueHrs+=d.hrs});
+    var periodTxt=dueItems.length?(dueItems[0].l.date===dueItems[dueItems.length-1].l.date?dueItems[0].l.date:(dueItems[0].l.date+' — '+dueItems[dueItems.length-1].l.date)):'الحساب مسدّد بالكامل';
+    var dueRows=dueItems.map(function(d){
+      var l=d.l;
+      var noteHtml=d.paidPart>0?'<span class="stmt-sub">مدفوع جزئياً: '+fmtNum(d.paidPart)+' ل.س</span>':'';
+      return '<tr><td>'+esc(l.date)+'</td><td>'+esc(l.sessionType)+'</td><td>'+esc(d.tName)+'</td>'
+        +'<td style="direction:ltr">'+esc(l.checkInStr||'')+(l.checkOutStr?' — '+esc(l.checkOutStr):'')+'</td>'
+        +'<td><strong>'+d.hrs.toFixed(1)+' س</strong></td>'
+        +'<td>'+fmtNum(d.chg)+' ل.س'+noteHtml+'</td>'
+        +'<td><strong>'+fmtNum(d.due)+' ل.س</strong></td></tr>';
+    }).join('');
+    floatHtml='<div><small>اسم الطالب</small><b>'+esc(s.name)+'</b></div>'
+      +'<div><small>الجلسات المستحقة</small><b>'+dueItems.length+' جلسة</b></div>'
+      +'<div><small>مجموع الساعات</small><b>'+dueHrs.toFixed(1)+' س</b></div>'
+      +'<div class="ac"><small>المطلوب حالياً</small><b>'+fmtNum(dueTotal)+' ل.س</b></div>';
+    if(dueItems.length){
+      bodyHtml='<h3>تفاصيل الجلسات المطلوب سدادها ('+dueHrs.toFixed(1)+' ساعة)</h3>'
+        +'<table class="stmt-tbl"><thead><tr><th>التاريخ</th><th>النوع</th><th>الأستاذ</th><th>الوقت</th><th>المحتسب</th><th>قيمة الجلسة</th><th>المتبقي</th></tr></thead><tbody>'+dueRows+'</tbody></table>';
+    }else{
+      bodyHtml='<div class="stmt-due-ok">لا يوجد رصيد مستحق حالياً — حساب الطالب مسدّد بالكامل ✓</div>';
+    }
+    bodyHtml+='<div class="stmt-meta">'
+      +'<div class="stmt-mbox"><strong>الفترة المستحقة:</strong> <span class="stmt-ltr">'+esc(periodTxt)+'</span></div>'
+      +'<div class="stmt-mbox"><strong>تاريخ الإصدار:</strong> '+esc(today)+' • رقم المرجع: <span class="stmt-ltr">'+esc(ref)+'</span></div>'
+      +'</div>';
+  }
+
+  currentStmtMeta={id:s.id,name:s.name,date:today,mode:m,filePrefix:filePrefix};
   closeStatement();
   var ov=document.createElement('div');
   ov.id='stmt-ovl';ov.className='stmt-ovl';
-  ov.innerHTML='<div class="stmt-bar"><b>معاينة كشف الطالب — '+esc(s.name)+'</b>'
+  var bgSvg=stmtStripesSVG('stmt-stripes',794,1123,'#2C64A8','0.055',38,14,-100,1280);
+  var heroSvg=stmtStripesSVG('stmt-hero-stripes',794,168,'#2C64A8','0.28',32,13,-40,260);
+  ov.innerHTML='<div class="stmt-bar">'
+    +'<div class="stmt-bar-left"><b>'+esc(titleTxt)+' — '+esc(s.name)+'</b>'
+    +'<div class="stmt-tabs">'
+    +'<button type="button" class="stmt-tab'+(m==='full'?' on':'')+'" onclick="switchStmtMode(0)">كشف حساب كامل</button>'
+    +'<button type="button" class="stmt-tab'+(m==='due'?' on':'')+'" onclick="switchStmtMode(1)">فاتورة المطلوب</button>'
+    +'</div></div>'
     +'<div class="stmt-acts">'
     +'<button type="button" class="pill f sm" id="btn-stmt-pdf" onclick="downloadStatementPDF()">تحميل PDF</button>'
     +'<button type="button" class="pill sv sm" id="btn-stmt-png" onclick="downloadStatementPNG()">تحميل PNG</button>'
     +'<button type="button" class="pill sv sm" onclick="closeStatement()">إغلاق</button>'
     +'</div></div>'
     +'<div class="stmt-scroll"><div class="stmt-a4" id="stmt-capture">'
-    +'<div class="stmt-hero"><img src="'+LOGO_D+'" alt="HY CORE"><div class="stmt-hero-r"><span class="stmt-badge">كشف مالي رسمي</span><h1>كشف حساب طالب</h1><p>'+esc(s.id)+' • '+esc(today)+'</p></div></div>'
-    +'<div class="stmt-float">'
-    +'<div><small>اسم الطالب</small><b>'+esc(s.name)+'</b></div>'
-    +'<div><small>إجمالي المطلوب</small><b>'+fmtNum(totGross)+' ل.س</b></div>'
-    +'<div><small>المدفوع</small><b>'+fmtNum(totPaid)+' ل.س</b></div>'
-    +'<div class="ac"><small>الرصيد المتبقي</small><b>'+fmtNum(bal)+' ل.س</b></div>'
-    +'</div>'
-    +'<div class="stmt-body">'
-    +'<h3>تفاصيل الجلسات ('+totHrs.toFixed(1)+' ساعة محتسبة)</h3>'
-    +'<table class="stmt-tbl"><thead><tr><th>التاريخ</th><th>النوع</th><th>الأستاذ</th><th>الوقت</th><th>المحتسب</th><th>السعر</th><th>المبلغ</th></tr></thead><tbody>'+rows+'</tbody></table>'
-    +'<h3>الدفعات المستلمة</h3>'
-    +'<table class="stmt-tbl"><thead><tr><th>رقم الإيصال</th><th>التاريخ</th><th>الطريقة</th><th>مقابل / الفترة</th><th>المبلغ</th><th>الحالة</th></tr></thead><tbody>'+pRows+'</tbody></table>'
-    +'<div class="stmt-meta">'
-    +'<div class="stmt-mbox"><strong>سياسة الاحتساب:</strong> تقريب كل 30 دقيقة مع مهلة سماح '+st.cfg.graceMinutes+' دقائق.</div>'
-    +'<div class="stmt-mbox"><strong>تاريخ الإصدار:</strong> '+esc(today)+' • رقم المرجع: '+esc(ref)+'</div>'
-    +'</div></div>'
-    +'<div class="stmt-ft"><b>صدّقني، رح ترتقي فيك.</b><span>دمشق — الميدان — الكورنيش • 981 768 529 963+ • @hycore.team</span></div>'
+    +bgSvg
+    +'<div class="stmt-hero">'+heroSvg+'<img src="'+LOGO_D+'" alt="HY CORE"><div class="stmt-hero-r"><span class="stmt-badge">'+badgeTxt+'</span><h1>'+titleTxt+'</h1><p>'+esc(s.id)+' • '+esc(today)+'</p></div></div>'
+    +'<div class="stmt-float">'+floatHtml+'</div>'
+    +'<div class="stmt-body">'+bodyHtml+'</div>'
+    +'<div class="stmt-ft"><b>صدّقني، رح نرتقي فيك.</b><span>دمشق — الميدان — الكورنيش • <span class="stmt-ltr">+963981768529</span> • <span class="stmt-ltr">@hycore.team</span></span></div>'
     +'</div></div>';
   document.body.appendChild(ov);
 }
+function switchStmtMode(idx){if(!currentStmtMeta)return;openStudentStatement(currentStmtMeta.id,idx===1?'due':'full')}
 function closeStatement(){var el=document.getElementById('stmt-ovl');if(el)el.remove()}
 function renderStmtCanvas(){
   var el=document.getElementById('stmt-capture');
   if(!el)return Promise.reject(new Error('No statement element'));
   if(typeof html2canvas!=='function')return Promise.reject(new Error('مكتبة التصوير قيد التحميل — أعد المحاولة بعد ثوانٍ'));
-  return html2canvas(el,{scale:2,useCORS:true,backgroundColor:'#FFFFFF',logging:false});
+  var ready=(document.fonts&&document.fonts.ready)?document.fonts.ready:Promise.resolve();
+  var w=el.offsetWidth||794;
+  var h=Math.max(el.scrollHeight,el.offsetHeight,1123);
+  function capture(sc){
+    return html2canvas(el,{scale:sc,useCORS:true,allowTaint:false,backgroundColor:'#FFFFFF',logging:false,width:w,height:h,windowWidth:w,scrollX:0,scrollY:0});
+  }
+  return ready.then(function(){
+    return capture(4).catch(function(){return capture(3)});
+  });
 }
 function downloadStatementPNG(){
   var btn=document.getElementById('btn-stmt-png');
-  if(btn)btn.textContent='جارٍ التجهيز...';
+  if(btn)btn.textContent='جارٍ التجهيز بدقة فائقة...';
   renderStmtCanvas().then(function(canvas){
     var url=canvas.toDataURL('image/png');
     var a=document.createElement('a');
-    a.href=url;a.download='HYCORE_'+(currentStmtMeta?currentStmtMeta.id:'statement')+'_'+(currentStmtMeta?currentStmtMeta.date:'')+'.png';
+    var pfx=currentStmtMeta?currentStmtMeta.filePrefix:'HYCORE_';
+    a.href=url;a.download=pfx+(currentStmtMeta?currentStmtMeta.id:'statement')+'_'+(currentStmtMeta?currentStmtMeta.date:'')+'.png';
     document.body.appendChild(a);a.click();a.remove();
-    toast('تم تحميل صورة الكشف PNG ✓');
+    toast('تم تحميل صورة الكشف بدقة فائقة PNG ✓');
   }).catch(function(err){
     toast('تعذّر التصدير: '+(err&&err.message?err.message:'خطأ غير متوقع'));
   }).finally(function(){if(btn)btn.textContent='تحميل PNG'});
 }
 function downloadStatementPDF(){
   var btn=document.getElementById('btn-stmt-pdf');
-  if(btn)btn.textContent='جارٍ التجهيز...';
+  if(btn)btn.textContent='جارٍ التجهيز بدقة عالية...';
   renderStmtCanvas().then(function(canvas){
     var jsPDF=(window.jspdf&&window.jspdf.jsPDF)?window.jspdf.jsPDF:null;
     if(!jsPDF)throw new Error('مكتبة PDF قيد التحميل — أعد المحاولة بعد ثوانٍ');
-    var imgData=canvas.toDataURL('image/jpeg',0.95);
-    var pdf=new jsPDF({orientation:'p',unit:'mm',format:'a4'});
+    var imgData=canvas.toDataURL('image/png');
+    var pdf=new jsPDF({orientation:'p',unit:'mm',format:'a4',compress:true});
     var pw=210,ph=297;
     var iw=pw,ih=(canvas.height*pw)/canvas.width;
     var left=ih,pos=0;
-    pdf.addImage(imgData,'JPEG',0,pos,iw,ih);
+    pdf.addImage(imgData,'PNG',0,pos,iw,ih,undefined,'FAST');
     left-=ph;
     while(left>2){
       pos=left-ih;
       pdf.addPage();
-      pdf.addImage(imgData,'JPEG',0,pos,iw,ih);
+      pdf.addImage(imgData,'PNG',0,pos,iw,ih,undefined,'FAST');
       left-=ph;
     }
-    pdf.save('HYCORE_'+(currentStmtMeta?currentStmtMeta.id:'statement')+'_'+(currentStmtMeta?currentStmtMeta.date:'')+'.pdf');
-    toast('تم تحميل كشف الطالب PDF ✓');
+    var pfx=currentStmtMeta?currentStmtMeta.filePrefix:'HYCORE_';
+    pdf.save(pfx+(currentStmtMeta?currentStmtMeta.id:'statement')+'_'+(currentStmtMeta?currentStmtMeta.date:'')+'.pdf');
+    toast('تم تحميل الملف بدقة عالية PDF ✓');
   }).catch(function(err){
     toast('تعذّر التصدير: '+(err&&err.message?err.message:'خطأ غير متوقع'));
   }).finally(function(){if(btn)btn.textContent='تحميل PDF'});
