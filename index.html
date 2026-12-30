@@ -349,8 +349,8 @@ var DEFAULT_CFG={ownerPct:40,partnersCount:3,graceMinutes:10,followThreshold:5,f
 var STORE_KEY='hycore_staff_v11';
 var QUEUE_KEY='hycore_q_v12';
 var TOK_KEY='hycore_tok_v12';
-function getTok(){try{return sessionStorage.getItem(TOK_KEY)||''}catch(e){return ''}}
-function setTok(v){try{if(v)sessionStorage.setItem(TOK_KEY,v);else sessionStorage.removeItem(TOK_KEY)}catch(e){}}
+function getTok(){try{return sessionStorage.getItem(TOK_KEY)||localStorage.getItem(TOK_KEY)||''}catch(e){return ''}}
+function setTok(v){try{if(v){sessionStorage.setItem(TOK_KEY,v);localStorage.setItem(TOK_KEY,v);}else{sessionStorage.removeItem(TOK_KEY);localStorage.removeItem(TOK_KEY);}}catch(e){}}
 var SUBJECTS=['متابعة','رياضيات','فيزياء','إنجليزي','عربي'];
 var SUBJ_KEY={'رياضيات':'mathRate','فيزياء':'physRate','إنجليزي':'engRate','عربي':'arabRate'};
 
@@ -711,9 +711,33 @@ function flushPendingSync(showResultToast){
   }
   next();
 }
+function reloginKeepingQueue(){
+  closeSheet();
+  setTok('');st.sessionToken='';st.sessionRole='';st.sessionUserName='';st.sessionExpiresAt=0;
+  st.currentTeacherId=null;st.adminUnlocked=false;
+  saveState();
+  toast('سجّل الدخول الآن وسيتم إرسال الجلسات المعلّقة تلقائياً');
+  showLogin();
+}
+function clearPendingQueueAndResync(){
+  var q=getQueue();
+  if(!confirm('هل تريد مسح الطابور المعلّق ('+q.length+') والجلسات غير المتزامنة من هذا الجهاز فقط؟ لن تُحذف أي بيانات من Google Sheet.'))return;
+  var dropIds={};
+  q.forEach(function(x){if(x&&x.logId)dropIds[x.logId]=1});
+  st.logs=(st.logs||[]).filter(function(l){return l&&!dropIds[l.logId]&&!l._unsynced});
+  st.activeStudentIds=(st.activeStudentIds||[]).filter(function(sid){
+    return (st.logs||[]).some(function(l){return l.status==='active'&&l.studentId===sid});
+  });
+  saveQueue([]);_lastSyncErr='';saveState();
+  updatePendingBadge();setSyncUI('ok','متزامن ✓');closeSheet();
+  try{if(st.currentTeacherId)render()}catch(e){}
+  toast('تم تفريغ الطابور وحذف الجلسات غير المتزامنة من الجهاز ✓');
+  if(getTok()||st.sessionToken)pullFromSheet(false);
+}
 function openPendingQueueSheet(){
   var q=getQueue();
   if(!q.length){pullFromSheet(true);return}
+  var needLogin=/غير مصرح|تسجيل الدخول|الجلسة|unauthorized/i.test(_lastSyncErr||'');
   var rows=q.map(function(x,i){
     var lbl=(x.studentName||x.studentId||x.action||'عملية')+(x.date?' • '+x.date:'')+(x.hours?' • '+x.hours+'س':'');
     return '<div class="srow" style="padding:7px 0"><span style="font-size:12px"><strong>'+(i+1)+'. '+esc(lbl)+'</strong><span class="mu">'+esc(x.action||'')+'</span></span></div>';
@@ -721,8 +745,8 @@ function openPendingQueueSheet(){
   openSheet('<b>عمليات بانتظار المزامنة ('+q.length+')</b>'
     +(_lastSyncErr?'<div style="margin:6px 0;padding:8px 10px;border-radius:8px;background:rgba(220,38,38,.12);color:#dc2626;font-size:12px;font-weight:700">آخر خطأ: '+esc(_lastSyncErr)+'</div>':'')
     +'<div style="max-height:220px;overflow-y:auto;margin:6px 0">'+rows+'</div>'
-    +'<button class="pill f btn-full" onclick="closeSheet();flushPendingSync(true)">إعادة إرسال المعلّق الآن</button>'
-    +'<button class="pill sv btn-full" style="margin-top:8px" onclick="if(confirm(\'هل تريد مسح الطابور المعلّق ('+q.length+') من هذا الجهاز فقط؟ لن تُحذف أي بيانات من Google Sheet.\')){saveQueue([]);_lastSyncErr=\'\';updatePendingBadge();closeSheet();toast(\'تم تفريغ الطابور المعلّق — جارٍ مطابقة الشيت...\');pullFromSheet(true);}">مسح الطابور المعلّق من الجهاز</button>'
+    +(needLogin?'<button class="pill f btn-full" onclick="reloginKeepingQueue()">تسجيل الدخول الآن لإرسال المعلّق</button>':'<button class="pill f btn-full" onclick="closeSheet();flushPendingSync(true)">إعادة إرسال المعلّق الآن</button>')
+    +'<button class="pill sv btn-full" style="margin-top:8px" onclick="clearPendingQueueAndResync()">مسح الطابور والجلسات غير المتزامنة</button>'
     +'<button class="back" onclick="closeSheet()">إغلاق</button>');
 }
 function pushToSheet(payload,silent,fromQueue){
@@ -765,7 +789,9 @@ function pushToSheet(payload,silent,fromQueue){
         _lastSyncErr=d.message||'انتهت صلاحية الجلسة — سجّل الدخول مجدداً';
         if(!fromQueue)queuePending(bodyObj);
         setSyncUI('','انتهت الجلسة');
+        setTok('');st.sessionToken='';st.sessionRole='';st.adminUnlocked=false;st.currentTeacherId=null;saveState();
         if(!silent)toast(_lastSyncErr);
+        showLogin();
         return false;
       }
       if(d&&d.status=='conflict'){
@@ -1072,7 +1098,7 @@ function viewHome(){
         var s=findStudent(l.studentId);
         return '<div class="fr">'
           +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">'
-          +'<div><strong style="font-size:15px">'+esc(s?s.name:l.studentId)+'</strong><div class="mu">'+esc(l.sessionType)+' • دخول '+esc(l.checkInStr)+(l.groupSize>1?' • '+l.groupSize+' طلاب':'')+'</div></div>'
+          +'<div><strong style="font-size:15px">'+esc(s?s.name:l.studentId)+'</strong><div class="mu">'+(l.teacherName||((getTeacher(l.teacherId)||{}).name)?'<strong>'+esc(l.teacherName||((getTeacher(l.teacherId)||{}).name))+'</strong> • ':'')+esc(l.sessionType)+' • دخول '+esc(l.checkInStr)+(l.groupSize>1?' • '+l.groupSize+' طلاب':'')+'</div></div>'
           +'<span class="badge">'+esc(l.logId)+'</span>'
           +'</div>'
           +'<div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:10px">'
@@ -1125,7 +1151,7 @@ function viewHome(){
       var s=findStudent(l.studentId);
       return '<div class="fr">'
         +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">'
-        +'<div><strong style="font-size:15px">'+esc(s?s.name:l.studentId)+'</strong><div class="mu">'+esc(l.sessionType)+' • دخول '+esc(l.checkInStr)+(l.groupSize>1?' • '+l.groupSize+' طلاب':'')+'</div></div>'
+        +'<div><strong style="font-size:15px">'+esc(s?s.name:l.studentId)+'</strong><div class="mu">'+(l.teacherName||((getTeacher(l.teacherId)||{}).name)?'<strong>'+esc(l.teacherName||((getTeacher(l.teacherId)||{}).name))+'</strong> • ':'')+esc(l.sessionType)+' • دخول '+esc(l.checkInStr)+(l.groupSize>1?' • '+l.groupSize+' طلاب':'')+'</div></div>'
         +'<span class="badge">'+esc(l.logId)+'</span>'
         +'</div>'
         +'<div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:10px">'
@@ -2092,12 +2118,25 @@ function downloadStatementPDF(){
   }).finally(function(){if(btn)btn.textContent='تحميل PDF'});
 }
 
-// === Boot ===
+// === Boot (Strict Auth Gate: never enter app without an active token) ===
 $('#intro').innerHTML='<img src="'+LOGO_D+'" alt="HY CORE"><div class="tg">'+tag()+'</div>';
-applyTheme();buildNav();render();
+applyTheme();
+var _bootTok=getTok();
+var _bootExpired=!!(st.sessionExpiresAt&&Date.now()>=Number(st.sessionExpiresAt));
+if(!_bootTok||_bootExpired){
+  setTok('');st.sessionToken='';st.sessionRole='';st.adminUnlocked=false;st.currentTeacherId=null;saveState();
+}else{
+  st.sessionToken=_bootTok;
+}
+buildNav();
+if(st.sessionToken&&st.currentTeacherId){
+  render();
+}else{
+  showLogin();
+}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(function(){});
 pullFromSheet(false);
-// hycore_autopoll: keep Phone <-> PC live in sync every 15s
+// hycore_autopoll: keep Phone <-> PC live in sync every 15s (only while visible)
 setInterval(function(){if(!document.hidden)pullFromSheet(false)},15000);
 </script>
 </body>
