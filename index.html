@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -8,7 +8,8 @@
 <link rel="icon" type="image/png" href="./icon-light-192.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" href="./icon-192.png" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" href="./icon-512.png">
-<meta name="color-scheme" id="cs-meta" content="light">
+<meta name="color-scheme" id="cs-meta" content="only light">
+<meta name="supported-color-schemes" content="light">
 <meta name="theme-color" id="tc-meta" content="#F4F7FB">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
@@ -16,10 +17,10 @@
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
 
 <style>
-:root{--bg:#F4F7FB;--s1:#FFFFFF;--s2:#E7EEF7;--tx:#0B0E13;--mu:#4A5563;--ln:#D3DCE8;--ac:#2C64A8;--ac2:#2C64A8;--ac-d:#1B4479;--ac-l:#6E9BD6;--sv:#A7A8AA;--ink:#0B0E13;--ice:#EEF3F9;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-:root[data-theme="light"]{--bg:#F4F7FB;--s1:#FFFFFF;--s2:#E7EEF7;--tx:#0B0E13;--mu:#4A5563;--ln:#D3DCE8;--ac:#2C64A8;--ac2:#2C64A8;--ac-d:#1B4479;--ac-l:#6E9BD6;--sv:#A7A8AA;--ink:#0B0E13;--ice:#EEF3F9;color-scheme:light}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0B0E13;--s1:#131A24;--s2:#1B2531;--tx:#F2F5F9;--mu:#9AA3AF;--ln:#26313F;--ac2:#6E9BD6;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#0B0E13;--s1:#131A24;--s2:#1B2531;--tx:#F2F5F9;--mu:#9AA3AF;--ln:#26313F;--ac2:#6E9BD6;color-scheme:dark}
+:root{--bg:#F4F7FB;--s1:#FFFFFF;--s2:#E7EEF7;--tx:#0B0E13;--mu:#4A5563;--ln:#D3DCE8;--ac:#2C64A8;--ac2:#2C64A8;--ac-d:#1B4479;--ac-l:#6E9BD6;--sv:#A7A8AA;--ink:#0B0E13;--ice:#EEF3F9;color-scheme:only light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme="light"],html[data-theme="light"],html[data-theme="light"] body{--bg:#F4F7FB;--s1:#FFFFFF;--s2:#E7EEF7;--tx:#0B0E13;--mu:#4A5563;--ln:#D3DCE8;--ac:#2C64A8;--ac2:#2C64A8;--ac-d:#1B4479;--ac-l:#6E9BD6;--sv:#A7A8AA;--ink:#0B0E13;--ice:#EEF3F9;color-scheme:only light!important;background-color:#F4F7FB!important;color:#0B0E13!important}
+@media(prefers-color-scheme:dark){:root[data-theme="auto"],html[data-theme="auto"],html[data-theme="auto"] body{--bg:#0B0E13;--s1:#131A24;--s2:#1B2531;--tx:#F2F5F9;--mu:#9AA3AF;--ln:#26313F;--ac2:#6E9BD6;color-scheme:dark}}
+:root[data-theme="dark"],html[data-theme="dark"],html[data-theme="dark"] body{--bg:#0B0E13;--s1:#131A24;--s2:#1B2531;--tx:#F2F5F9;--mu:#9AA3AF;--ln:#26313F;--ac2:#6E9BD6;color-scheme:dark!important;background-color:#0B0E13!important;color:#F2F5F9!important}
 *{-webkit-tap-highlight-color:transparent;box-sizing:border-box}
 html,body{height:100%;margin:0;overflow:hidden}
 body{background:var(--bg);color:var(--tx);font-family:Cairo,Tahoma,system-ui,sans-serif;font-size:14px}
@@ -327,7 +328,7 @@ nav .mid.on span{color:var(--ac2)}
   <header>
     <div class="hleft"><img class="hm" id="hm" alt="HY CORE"><div class="dk-title-wrap"><b id="dk-title">الرئيسية</b><span id="dk-clock" class="mu"></span></div></div>
     <div class="hright">
-      <button type="button" class="sync-pill" id="sync-btn" onclick="pullFromSheet(true)"><i></i><span id="sync-txt">مزامنة</span></button>
+      <button type="button" class="sync-pill" id="sync-btn" onclick="openPendingQueueSheet()"><i></i><span id="sync-txt">مزامنة</span></button>
     </div>
   </header>
   <main id="m"></main>
@@ -431,12 +432,16 @@ var mq=matchMedia('(prefers-color-scheme:dark)');
 function isDark(){return st.theme=='dark'||(st.theme=='auto'&&mq.matches)}
 function applyTheme(){
   var r=document.documentElement;
-  var dark=isDark();
-  if(st.theme=='auto')r.removeAttribute('data-theme');
-  else r.setAttribute('data-theme',st.theme=='dark'?'dark':'light');
-  r.style.colorScheme=dark?'dark':'light';
+  var mode=(st.theme==='dark'||st.theme==='auto')?st.theme:'light';
+  var dark=(mode==='dark')||(mode==='auto'&&mq.matches);
+  r.setAttribute('data-theme',mode);
+  r.style.colorScheme=mode==='auto'?(dark?'dark':'light'):(dark?'dark':'only light');
+  if(document.body){
+    document.body.style.backgroundColor=dark?'#0B0E13':'#F4F7FB';
+    document.body.style.color=dark?'#F2F5F9':'#0B0E13';
+  }
   var cs=document.getElementById('cs-meta');
-  if(cs)cs.content=st.theme=='auto'?'light dark':(dark?'dark':'light');
+  if(cs)cs.content=mode==='auto'?'light dark':(dark?'dark':'only light');
   var h=$('#hm');if(h)h.src=dark?MARK_D:MARK_L;
   var nbl=$('#nb-logo');if(nbl)nbl.src=dark?LOGO_D:LOGO_L;
   var meta=document.getElementById('tc-meta')||document.querySelector('meta[name="theme-color"]');
@@ -638,8 +643,12 @@ function pullFromSheet(showToast,isRetry){
         var pendingCnt=getQueue().length;
         setSyncUI(pendingCnt?'':'ok',pendingCnt?('بانتظار ('+pendingCnt+')'):'متزامن ✓');
         try{if(st.currentTeacherId)render();else showLogin()}catch(e){}
-        if(showToast)toast('تمت المزامنة ✓'+(d.version=='v11'?'':' (حدّث Apps Script إلى v10)'));
-        if(hasTok&&pendingCnt)flushPendingSync();
+        if(pendingCnt){
+          if(showToast)toast('تم تحديث البيانات — جارٍ إرسال '+pendingCnt+' عملية معلّقة...');
+          if(hasTok)flushPendingSync(true);
+        }else{
+          if(showToast)toast('تمت المزامنة ✓'+(d.version=='v11'?'':' (حدّث Apps Script إلى v10)'));
+        }
         return true;
       }
       setSyncUI('','إعادة المحاولة');
@@ -660,26 +669,33 @@ function pullFromSheet(showToast,isRetry){
 var _flushingQ=false;
 // DURABLE sequential flush: NEVER deletes an item from queue until server confirms ok or duplicate!
 var _lastSyncErr='';
-function flushPendingSync(){
-  if(_flushingQ||!st.sessionToken)return;
+function flushPendingSync(showResultToast){
+  var tok=getTok()||st.sessionToken;
+  if(_flushingQ||!tok)return;
   var q=getQueue();
   if(!q.length)return;
   _flushingQ=true;
-  var idx=0,failedCount=0;
+  var idx=0,failedCount=0,sentCount=0;
   function next(){
     var curQ=getQueue();
     if(idx>=curQ.length){
       _flushingQ=false;
       updatePendingBadge();
-      if(failedCount>0&&_lastSyncErr)toast('تعذّرت مزامنة '+failedCount+' عملية: '+_lastSyncErr);
+      if(failedCount>0){
+        toast('بقي '+failedCount+' عملية معلّقة: '+(_lastSyncErr||'تعذّر الإرسال'));
+      }else if(showResultToast&&sentCount>0){
+        setSyncUI('ok','متزامن ✓');
+        toast('تم إرسال '+sentCount+' عملية إلى الشيت ✓');
+        try{if(st.currentTeacherId)render()}catch(e){}
+      }
       return;
     }
     var item=curQ[idx];
     pushToSheet(item,true,true).then(function(ok){
       if(ok){
+        sentCount++;
         var latest=getQueue().filter(function(x){return x&&x.opId!==item.opId});
         saveQueue(latest);
-        // keep idx=0 since we shifted it out
         setTimeout(next,150);
       }else{
         failedCount++;
@@ -690,11 +706,25 @@ function flushPendingSync(){
   }
   next();
 }
+function openPendingQueueSheet(){
+  var q=getQueue();
+  if(!q.length){pullFromSheet(true);return}
+  var rows=q.map(function(x,i){
+    var lbl=(x.studentName||x.studentId||x.action||'عملية')+(x.date?' • '+x.date:'')+(x.hours?' • '+x.hours+'س':'');
+    return '<div class="srow" style="padding:7px 0"><span style="font-size:12px"><strong>'+(i+1)+'. '+esc(lbl)+'</strong><span class="mu">'+esc(x.action||'')+'</span></span></div>';
+  }).join('');
+  openSheet('<b>عمليات بانتظار المزامنة ('+q.length+')</b>'
+    +(_lastSyncErr?'<div style="margin:6px 0;padding:8px 10px;border-radius:8px;background:rgba(220,38,38,.12);color:#dc2626;font-size:12px;font-weight:700">آخر خطأ: '+esc(_lastSyncErr)+'</div>':'')
+    +'<div style="max-height:220px;overflow-y:auto;margin:6px 0">'+rows+'</div>'
+    +'<button class="pill f btn-full" onclick="closeSheet();flushPendingSync(true)">إعادة إرسال المعلّق الآن</button>'
+    +'<button class="pill sv btn-full" style="margin-top:8px" onclick="if(confirm(\'هل تريد مسح الطابور المعلّق ('+q.length+') من هذا الجهاز فقط؟ لن تُحذف أي بيانات من Google Sheet.\')){saveQueue([]);_lastSyncErr=\'\';updatePendingBadge();setSyncUI(\'ok\',\'متزامن ✓\');closeSheet();toast(\'تم تفريغ الطابور المعلّق ✓\');}">مسح الطابور المعلّق من الجهاز</button>'
+    +'<button class="back" onclick="closeSheet()">إغلاق</button>');
+}
 function pushToSheet(payload,silent,fromQueue){
   var url=DEFAULT_WEBHOOK;
   var bodyObj=Object.assign({},payload);
   if(!bodyObj.opId)bodyObj.opId=genUid('OP');
-  if(st.sessionToken)bodyObj.token=st.sessionToken; // ALWAYS use fresh active token
+  var _curTok=getTok()||st.sessionToken;if(_curTok)bodyObj.token=_curTok; // ALWAYS use fresh active token
   setSyncUI('spin','جارٍ الحفظ...');
   var ac=(typeof AbortController!=='undefined')?new AbortController():null;
   var tm=ac?setTimeout(function(){try{ac.abort()}catch(e){}},20000):null;
