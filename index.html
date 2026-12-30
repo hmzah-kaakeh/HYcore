@@ -452,6 +452,9 @@ function setTheme(t,i){
   var s=$('#ths');if(s){s.style.setProperty('--i',i);s.querySelectorAll('button').forEach(function(b,j){b.className=j==i?'on':''})}
   if(st.tab==4)render();
 }
+
+var _lastVisSync=0;
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&(getTok()||st.sessionToken)&&Date.now()-_lastVisSync>5000){_lastVisSync=Date.now();pullFromSheet(false)}});
 mq.addEventListener('change',function(){if(st.theme=='auto'){applyTheme();if(st.tab==4)render()}});
 
 // === Toast ===
@@ -540,10 +543,12 @@ function mergeRemoteLogs(remoteLogs){
     }
     return rl;
   });
-  // Keep any local active log that hasn't been synced up yet (created within last 5 min)
+  // Google Sheet is the source of truth: ONLY keep a missing local log if it is genuinely still in the pending upload queue
   var remIds={};remoteLogs.forEach(function(r){remIds[r.logId]=1});
+  var queuedLogIds={};
+  getQueue().forEach(function(q){if(q&&q.logId)queuedLogIds[q.logId]=1});
   (st.logs||[]).forEach(function(loc){
-    if(loc&&loc.logId&&!remIds[loc.logId]&&loc._unsynced){
+    if(loc&&loc.logId&&!remIds[loc.logId]&&queuedLogIds[loc.logId]){
       merged.unshift(loc);
     }
   });
@@ -717,7 +722,7 @@ function openPendingQueueSheet(){
     +(_lastSyncErr?'<div style="margin:6px 0;padding:8px 10px;border-radius:8px;background:rgba(220,38,38,.12);color:#dc2626;font-size:12px;font-weight:700">آخر خطأ: '+esc(_lastSyncErr)+'</div>':'')
     +'<div style="max-height:220px;overflow-y:auto;margin:6px 0">'+rows+'</div>'
     +'<button class="pill f btn-full" onclick="closeSheet();flushPendingSync(true)">إعادة إرسال المعلّق الآن</button>'
-    +'<button class="pill sv btn-full" style="margin-top:8px" onclick="if(confirm(\'هل تريد مسح الطابور المعلّق ('+q.length+') من هذا الجهاز فقط؟ لن تُحذف أي بيانات من Google Sheet.\')){saveQueue([]);_lastSyncErr=\'\';updatePendingBadge();setSyncUI(\'ok\',\'متزامن ✓\');closeSheet();toast(\'تم تفريغ الطابور المعلّق ✓\');}">مسح الطابور المعلّق من الجهاز</button>'
+    +'<button class="pill sv btn-full" style="margin-top:8px" onclick="if(confirm(\'هل تريد مسح الطابور المعلّق ('+q.length+') من هذا الجهاز فقط؟ لن تُحذف أي بيانات من Google Sheet.\')){saveQueue([]);_lastSyncErr=\'\';updatePendingBadge();closeSheet();toast(\'تم تفريغ الطابور المعلّق — جارٍ مطابقة الشيت...\');pullFromSheet(true);}">مسح الطابور المعلّق من الجهاز</button>'
     +'<button class="back" onclick="closeSheet()">إغلاق</button>');
 }
 function pushToSheet(payload,silent,fromQueue){
@@ -817,7 +822,7 @@ function openNativeAlarm(targetTs,studentName,sessionType){
   var msg='HY CORE: انتهت جلسة '+(studentName||'')+' ('+(sessionType||'')+')';
   if(/Android/i.test(navigator.userAgent||'')){
     var url='intent:#Intent;action=android.intent.action.SET_ALARM;i.android.intent.extra.alarm.HOUR='+h+';i.android.intent.extra.alarm.MINUTES='+m+';S.android.intent.extra.alarm.MESSAGE='+encodeURIComponent(msg)+';B.android.intent.extra.alarm.SKIP_UI=false;end';
-    var a=document.createElement('a');a.href=url;document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},300);
+    try{var a=document.createElement('a');a.href=url;a.style.display='none';document.body.appendChild(a);a.click();setTimeout(function(){a.remove()},500);}catch(e){window.location.href=url;}
   }else{
     var p=function(x){return String(x).padStart(2,'0')};
     var stamp=d.getUTCFullYear()+p(d.getUTCMonth()+1)+p(d.getUTCDate())+'T'+p(d.getUTCHours())+p(d.getUTCMinutes())+'00Z';
@@ -1077,6 +1082,7 @@ function viewHome(){
           +'<div class="trk"><i data-pg="'+esc(l.logId)+'"></i></div>'
           +'<div class="row2" style="margin-top:12px">'
           +'<button class="pill f" data-lid="'+esc(l.logId)+'" onclick="checkoutSession(this.dataset.lid)">إنهاء وخروج</button>'
+          +'<button class="pill sv" data-lid="'+esc(l.logId)+'" onclick="triggerSessionAlarm(this.dataset.lid)">منبّه الموبايل</button>'
           +'<button class="pill sv" data-ts="'+(l.alarmAtTs||Date.now()+3600000)+'" data-sname="'+esc(s?s.name:'')+'" data-stype="'+esc(l.sessionType)+'" onclick="openNativeAlarm(Number(this.dataset.ts),this.dataset.sname,this.dataset.stype)">منبّه الساعة</button>'
           +'</div></div>';
       }).join('')+'</div>';
@@ -1509,7 +1515,7 @@ function viewAdmin(){
   }
   var tabs=['fin','pay','tr','aud'];
   var idx=Math.max(0,tabs.indexOf(st.admTab));
-  return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px"><h2 style="margin:0">لوحة المدير</h2><button class="pill f sm" onclick="openMissedSessionSheet()">+ إضافة جلسة فائتة</button></div>'
+  return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px"><h2 style="margin:0">لوحة المدير</h2><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="pill f sm" onclick="openMissedSessionSheet()">+ جلسة فائتة</button><a class="pill sv sm" style="text-decoration:none;display:inline-flex;align-items:center" href="https://docs.google.com/spreadsheets/d/14hl0EcxXijfNJ4-htQx_8IDf2hWRvG1he3V_9zu-uQA/edit" target="_blank" rel="noopener">Google Sheet ↗</a></div></div>'
     +'<div class="seg four" id="adms" style="--i:'+idx+';margin-bottom:12px"><i></i>'
     +'<button class="'+(st.admTab=='fin'?'on':'')+'" data-atab="fin" onclick="setAdmTab(this.dataset.atab)">المالي</button>'
     +'<button class="'+(st.admTab=='pay'?'on':'')+'" data-atab="pay" onclick="setAdmTab(this.dataset.atab)">الدفعات</button>'
@@ -1708,7 +1714,7 @@ function exportMonthlyCSV(){
   toast('تم تصدير التقرير الشهري CSV ✓');
 }
 function downloadBackupJSON(){
-  postAuthRaw({action:'export_backup',token:st.sessionToken}).then(function(d){
+  postAuthRaw({action:'export_backup',token:getTok()||st.sessionToken}).then(function(d){
     if(d&&d.status==='ok'&&d.backup){
       var blob=new Blob([JSON.stringify(d.backup,null,2)],{type:'application/json'});
       var u=URL.createObjectURL(blob),a=document.createElement('a');
@@ -1724,7 +1730,7 @@ function uploadBackupJSON(inp){
   r.onload=function(e){
     try{
       var snap=JSON.parse(e.target.result);
-      postAuthRaw({action:'restore_backup',token:st.sessionToken,backup:snap}).then(function(d){
+      postAuthRaw({action:'restore_backup',token:getTok()||st.sessionToken,backup:snap}).then(function(d){
         if(d&&d.status==='ok'){toast('تمت استعادة '+d.restored+' سجل مفقود ✓');pullFromSheet(false)}
         else toast(d&&d.message?d.message:'فشلت الاستعادة');
       }).catch(function(){toast('تعذّر الاتصال بالخادم')});
@@ -1737,18 +1743,24 @@ function openChangeOwnPass(forced){
   openSheet('<b>'+(forced?'تغيير كلمة المرور المؤقتة (مطلوب)':'تغيير كلمة المرور')+'</b><span class="mu">'+(forced?'استخدمت كلمة مرور مؤقتة — يجب تعيين كلمة مرور جديدة دائمة للمتابعة':'أدخل كلمة المرور الحالية والجديدة (سيتم إبطال جميع الجلسات القديمة)')+'</span>'
     +'<input class="fld" id="cp-old" type="password" placeholder="كلمة المرور الحالية">'
     +'<input class="fld" id="cp-new" type="password" placeholder="كلمة المرور الجديدة (6 أحرف على الأقل)">'
-    +'<button class="pill f btn-full" onclick="submitChangeOwnPass()">حفظ التغيير</button>'
+    +'<button class="pill f btn-full" id="cp-save-btn" onclick="submitChangeOwnPass()">حفظ التغيير</button>'
     +'<button class="back" onclick="closeSheet()">إلغاء</button>');
 }
 function submitChangeOwnPass(){
   var oldP=($('#cp-old').value||'').trim(),newP=($('#cp-new').value||'').trim();
+  var btn=document.getElementById('cp-save-btn');
   if(!oldP||newP.length<6){toast('تحقق من كلمتي المرور (الجديدة 6 أحرف على الأقل)');return}
+  if(btn){btn.disabled=true;btn.textContent='جارٍ الحفظ...'}
   postAuthRaw({action:'change_own_password',token:getTok()||st.sessionToken,oldPassword:oldP,newPassword:newP}).then(function(d){
+    if(btn){btn.disabled=false;btn.textContent='حفظ التغيير'}
     if(d&&d.status==='ok'&&d.session){
       setTok(d.session.token);st.sessionToken=d.session.token;st.sessionExpiresAt=d.session.expiresAt;saveState();
-      toast('تم تغيير كلمة المرور وتأمين الجلسة ✓');closeSheet();
+      toast('تم تغيير كلمة المرور وإبطال الجلسات القديمة ✓');closeSheet();
     }else toast(d&&d.message?d.message:'فشل تغيير كلمة المرور');
-  }).catch(function(){toast('تعذّر الاتصال بالخادم — حاول مجدداً')});
+  }).catch(function(){
+    if(btn){btn.disabled=false;btn.textContent='حفظ التغيير'}
+    toast('تعذّر الاتصال بالخادم — حاول مجدداً');
+  });
 }
 function openTeacherStatement(tid){
   var t=getTeacher(tid);if(!t)return;
@@ -1814,33 +1826,80 @@ function viewMe(){
     +'<button class="'+(st.theme=='light'?'on':'')+'" onclick="setTheme(\'light\',1)">نهاري</button>'
     +'<button class="'+(st.theme=='dark'?'on':'')+'" onclick="setTheme(\'dark\',2)">ليلي</button>'
     +'</div>'
-    +'<div class="card"><h3>الإشعارات والمنبّه</h3><p class="mu" style="margin:0 0 10px">لتشغيل تنبيهات الخلفية فوق شاشة الموبايل</p>'
-    +'<button class="pill f btn-full" onclick="enableNotifs()">تفعيل الإشعارات</button></div>'
+    +'<div class="card"><h3>الإشعارات والمنبّه</h3><p class="mu" style="margin:0 0 10px">تعمل إشعارات المتصفح أثناء فتح التطبيق، وللتنبيه المضمون بعد إغلاق التطبيق اضغط «منبّه الموبايل» على بطاقة الجلسة النشطة (تطبيق الساعة/التقويم).</p>'
+    +'<button class="pill f btn-full" onclick="enableNotifs()">تفعيل واختبار الإشعارات</button></div>'
     +'<div class="card"><h3>المزامنة مع Google Sheet</h3>'
-    +'<button class="pill f btn-full" onclick="pullFromSheet(true)">تحديث البيانات الآن</button></div>'
+    +'<button class="pill f btn-full" onclick="pullFromSheet(true)">تحديث البيانات الآن</button>'
+    +(st.adminUnlocked?'<a class="pill sv btn-full" style="margin-top:8px;display:block;text-align:center;text-decoration:none" href="https://docs.google.com/spreadsheets/d/14hl0EcxXijfNJ4-htQx_8IDf2hWRvG1he3V_9zu-uQA/edit" target="_blank" rel="noopener">الذهاب إلى Google Sheet ↗</a>':'')
+    +'</div>'
     +'<div class="card"><h3>الحساب والأمان</h3>'
     +'<button class="pill f btn-full" onclick="openChangeOwnPass(false)">تغيير كلمة المرور</button>'
     +'<button class="pill sv btn-full" style="margin-top:8px" onclick="revokeAllMySessions()">إبطال جميع جلساتي</button>'
     +'<button class="pill sv btn-full" style="margin-top:8px" onclick="logout()">تسجيل الخروج</button></div>'
     +'<div style="text-align:center;margin:24px 0 8px"><img src="'+(isDark()?LOGO_D:LOGO_L)+'" alt="HY CORE" style="width:105px"><div class="mu" style="margin-top:6px;font-weight:700">'+tag()+'</div><div class="mu" style="margin-top:4px;font-size:11px">دمشق — الميدان — الكورنيش • <span dir="ltr" style="unicode-bidi:isolate;display:inline-block">+963 981 768 529</span></div></div>';
 }
+function sendSwTestNotif(title,body){
+  if(!('serviceWorker' in navigator))return;
+  navigator.serviceWorker.ready.then(function(reg){
+    reg.showNotification(title||'HY CORE',{
+      body:body||'تم تفعيل الإشعارات بنجاح على هذا الجهاز ✓',
+      icon:'./icon-512.png',
+      badge:'./icon-192.png',
+      tag:'hycore-test',
+      renotify:true,
+      vibrate:[200,100,200]
+    });
+  }).catch(function(){});
+}
 function enableNotifs(){
-  if(!('Notification' in window)){toast('المتصفح لا يدعم الإشعارات');return}
-  Notification.requestPermission().then(function(p){toast(p=='granted'?'تم تفعيل الإشعارات ✓':'تم رفض الإشعارات')});
+  if(!('Notification' in window)){toast('المتصفح لا يدعم إشعارات الويب — استخدم زر ضبط منبّه الموبايل');return}
+  Notification.requestPermission().then(function(p){
+    if(p=='granted'){
+      toast('تم تفعيل الإشعارات وإرسال إشعار تجريبي ✓');
+      sendSwTestNotif('HY CORE — الإشعارات مفعّلة ✓','سيصلك تنبيه الجلسات أثناء عمل المتصفح. للتنبيه المضمون بعد إغلاق التطبيق استخدم زر «ضبط منبّه» على بطاقة الجلسة.');
+    }else if(p=='denied'){
+      toast('الإشعارات محظورة من إعدادات المتصفح — فعّلها من قفل الرابط/الإعدادات');
+    }else{
+      toast('لم يتم منح إذن الإشعارات');
+    }
+  });
 }
-function revokeAllMySessions(){
-  if(!confirm('هل تريد إبطال جميع الجلسات النشطة لحسابك على كل الأجهزة؟'))return;
-  postAuthRaw({action:'revoke_all_my_sessions',token:getTok()||st.sessionToken}).then(function(){
-    toast('تم إبطال جميع الجلسات بنجاح ✓');
-    logout();
-  }).catch(function(){toast('تعذّر الاتصال بالخادم')});
+function triggerSessionAlarm(logId){
+  var l=(st.logs||[]).find(function(x){return x&&x.logId==logId});
+  if(!l){toast('الجلسة غير موجودة');return}
+  var s=findStudent(l.studentId);
+  var target=l.alarmAtTs||(l.checkInTs+60*60000);
+  if(target<=Date.now())target=Date.now()+60*60000;
+  scheduleSwAlarm(Object.assign({},l,{alarmAtTs:target}),s?s.name:l.studentId);
+  openNativeAlarm(target,s?s.name:l.studentId,l.sessionType);
+  toast('تم فتح منبّه الموبايل لضبط التنبيه ✓');
 }
-function logout(){
-  var tok=st.sessionToken;
-  if(tok)postAuthRaw({action:'logout',token:tok}).catch(function(){});
+function clearLocalSession(){
   setTok('');st.sessionToken='';st.sessionRole='';st.sessionUserName='';st.sessionExpiresAt=0;
   st.currentTeacherId=null;st.adminUnlocked=false;
   saveState();showLogin();
+}
+function revokeAllMySessions(){
+  var tok=getTok()||st.sessionToken;
+  if(!tok){clearLocalSession();return}
+  if(!confirm('هل تريد إبطال جميع الجلسات النشطة لحسابك على كل الأجهزة؟'))return;
+  toast('جارٍ إبطال جميع الجلسات...');
+  postAuthRaw({action:'revoke_all_my_sessions',token:tok}).then(function(d){
+    if(d&&d.status==='ok'){
+      toast('تم إبطال '+(d.revoked||0)+' جلسة نشطة على كل الأجهزة ✓');
+      clearLocalSession();
+    }else if(d&&d.status==='unauthorized'){
+      toast('انتهت الجلسة مسبقاً — يرجى تسجيل الدخول');
+      clearLocalSession();
+    }else{
+      toast(d&&d.message?d.message:'فشل إبطال الجلسات');
+    }
+  }).catch(function(){toast('تعذّر الاتصال بالخادم — تحقق من الإنترنت وحاول مجدداً')});
+}
+function logout(){
+  var tok=getTok()||st.sessionToken;
+  if(tok)postAuthRaw({action:'logout',token:tok}).catch(function(){});
+  clearLocalSession();
 }
 
 // === Sheet Modal Helpers ===
