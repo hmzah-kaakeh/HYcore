@@ -8,15 +8,16 @@
 <link rel="icon" type="image/png" href="./icon-light-192.png" media="(prefers-color-scheme: light)">
 <link rel="icon" type="image/png" href="./icon-192.png" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" href="./icon-512.png">
-<meta name="theme-color" content="#F4F7FB" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0B0E13" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" id="cs-meta" content="light">
+<meta name="theme-color" id="tc-meta" content="#F4F7FB">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
 
 <style>
-:root{--bg:#F4F7FB;--s1:#FFFFFF;--s2:#E7EEF7;--tx:#0B0E13;--mu:#4A5563;--ln:#D3DCE8;--ac:#2C64A8;--ac2:#2C64A8;--ac-d:#1B4479;--ac-l:#6E9BD6;--sv:#A7A8AA;--ink:#0B0E13;--ice:#EEF3F9;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--bg:#F4F7FB;--s1:#FFFFFF;--s2:#E7EEF7;--tx:#0B0E13;--mu:#4A5563;--ln:#D3DCE8;--ac:#2C64A8;--ac2:#2C64A8;--ac-d:#1B4479;--ac-l:#6E9BD6;--sv:#A7A8AA;--ink:#0B0E13;--ice:#EEF3F9;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme="light"]{--bg:#F4F7FB;--s1:#FFFFFF;--s2:#E7EEF7;--tx:#0B0E13;--mu:#4A5563;--ln:#D3DCE8;--ac:#2C64A8;--ac2:#2C64A8;--ac-d:#1B4479;--ac-l:#6E9BD6;--sv:#A7A8AA;--ink:#0B0E13;--ice:#EEF3F9;color-scheme:light}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0B0E13;--s1:#131A24;--s2:#1B2531;--tx:#F2F5F9;--mu:#9AA3AF;--ln:#26313F;--ac2:#6E9BD6;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#0B0E13;--s1:#131A24;--s2:#1B2531;--tx:#F2F5F9;--mu:#9AA3AF;--ln:#26313F;--ac2:#6E9BD6;color-scheme:dark}
 *{-webkit-tap-highlight-color:transparent;box-sizing:border-box}
@@ -81,7 +82,9 @@ h3{font-weight:900;font-size:15px;margin:0 0 8px}
 .seg.two{grid-template-columns:repeat(2,1fr)}
 .seg i{position:absolute;top:3px;bottom:3px;right:3px;width:calc((100% - 6px)/3);background:var(--ac);border-radius:9px;z-index:-1;transition:transform .3s cubic-bezier(.3,.8,.2,1);transform:translateX(calc(var(--i)*-100%))}
 .seg.two i{width:calc((100% - 6px)/2)}
-.seg button{background:none;border:0;padding:7px 6px;font-weight:700;font-size:12px;color:var(--mu);transition:color .2s;white-space:nowrap}
+.seg.four{grid-template-columns:repeat(4,1fr)}
+.seg.four i{width:calc((100% - 6px)/4)}
+.seg button{background:none;border:0;padding:7px 4px;font-weight:700;font-size:12px;color:var(--mu);transition:color .2s;white-space:nowrap;text-align:center}
 .seg button.on{color:#FFFFFF}
 
 /* Pills & Buttons */
@@ -372,7 +375,7 @@ function tag(){return ["صدّقني،","رح","نرتقي","فيك."].map(funct
 // === State Management ===
 function initDefaults(){
   return {
-    theme:'auto',
+    theme:'light',
     webhookUrl:DEFAULT_WEBHOOK,
     sessionToken:'',
     sessionRole:'',
@@ -428,9 +431,16 @@ var mq=matchMedia('(prefers-color-scheme:dark)');
 function isDark(){return st.theme=='dark'||(st.theme=='auto'&&mq.matches)}
 function applyTheme(){
   var r=document.documentElement;
-  if(st.theme=='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',st.theme);
-  var h=$('#hm');if(h)h.src=isDark()?MARK_D:MARK_L;
-  var meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=isDark()?'#0B0E13':'#F4F7FB';
+  var dark=isDark();
+  if(st.theme=='auto')r.removeAttribute('data-theme');
+  else r.setAttribute('data-theme',st.theme=='dark'?'dark':'light');
+  r.style.colorScheme=dark?'dark':'light';
+  var cs=document.getElementById('cs-meta');
+  if(cs)cs.content=st.theme=='auto'?'light dark':(dark?'dark':'light');
+  var h=$('#hm');if(h)h.src=dark?MARK_D:MARK_L;
+  var nbl=$('#nb-logo');if(nbl)nbl.src=dark?LOGO_D:LOGO_L;
+  var meta=document.getElementById('tc-meta')||document.querySelector('meta[name="theme-color"]');
+  if(meta)meta.content=dark?'#0B0E13':'#F4F7FB';
 }
 function setTheme(t,i){
   st.theme=t;saveState();applyTheme();
@@ -546,8 +556,10 @@ function updatePendingBadge(){
 }
 function queuePending(payload){
   var q=getQueue();
-  if(payload.opId&&q.some(function(x){return x&&x.opId===payload.opId}))return;
-  q.push(payload);
+  var clean=Object.assign({},payload);
+  delete clean.token; // NEVER persist session token in localStorage
+  if(clean.opId&&q.some(function(x){return x&&x.opId===clean.opId}))return;
+  q.push(clean);
   saveQueue(q);
   updatePendingBadge();
 }
@@ -647,15 +659,21 @@ function pullFromSheet(showToast,isRetry){
 }
 var _flushingQ=false;
 // DURABLE sequential flush: NEVER deletes an item from queue until server confirms ok or duplicate!
+var _lastSyncErr='';
 function flushPendingSync(){
   if(_flushingQ||!st.sessionToken)return;
   var q=getQueue();
   if(!q.length)return;
   _flushingQ=true;
-  var idx=0;
+  var idx=0,failedCount=0;
   function next(){
     var curQ=getQueue();
-    if(idx>=curQ.length){_flushingQ=false;updatePendingBadge();return}
+    if(idx>=curQ.length){
+      _flushingQ=false;
+      updatePendingBadge();
+      if(failedCount>0&&_lastSyncErr)toast('تعذّرت مزامنة '+failedCount+' عملية: '+_lastSyncErr);
+      return;
+    }
     var item=curQ[idx];
     pushToSheet(item,true,true).then(function(ok){
       if(ok){
@@ -664,6 +682,7 @@ function flushPendingSync(){
         // keep idx=0 since we shifted it out
         setTimeout(next,150);
       }else{
+        failedCount++;
         idx++;
         setTimeout(next,250);
       }
@@ -675,10 +694,13 @@ function pushToSheet(payload,silent,fromQueue){
   var url=DEFAULT_WEBHOOK;
   var bodyObj=Object.assign({},payload);
   if(!bodyObj.opId)bodyObj.opId=genUid('OP');
-  if(!bodyObj.token&&st.sessionToken)bodyObj.token=st.sessionToken;
+  if(st.sessionToken)bodyObj.token=st.sessionToken; // ALWAYS use fresh active token
   setSyncUI('spin','جارٍ الحفظ...');
-  return fetch(url,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(bodyObj)})
+  var ac=(typeof AbortController!=='undefined')?new AbortController():null;
+  var tm=ac?setTimeout(function(){try{ac.abort()}catch(e){}},20000):null;
+  return fetch(url,{method:'POST',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(bodyObj),signal:ac?ac.signal:undefined})
     .then(function(r){
+      if(tm)clearTimeout(tm);
       if(!r.ok)throw new Error('HTTP '+r.status);
       return r.text().then(function(t){
         var parsed=parseGasJson(t);
@@ -688,6 +710,7 @@ function pushToSheet(payload,silent,fromQueue){
     })
     .then(function(d){
       if(d&&(d.status=='ok'||d.duplicate)){
+        _lastSyncErr='';
         var rem=getQueue().filter(function(x){return x&&x.opId!==bodyObj.opId});
         saveQueue(rem);
         setSyncUI(rem.length?'':'ok',rem.length?('بانتظار ('+rem.length+')'):'تم الحفظ ✓');
@@ -704,9 +727,10 @@ function pushToSheet(payload,silent,fromQueue){
         return true;
       }
       if(d&&d.status=='unauthorized'){
+        _lastSyncErr=d.message||'انتهت صلاحية الجلسة — سجّل الدخول مجدداً';
         if(!fromQueue)queuePending(bodyObj);
         setSyncUI('','انتهت الجلسة');
-        if(!silent)toast(d.message||'انتهت صلاحية الجلسة — سجّل الدخول مجدداً');
+        if(!silent)toast(_lastSyncErr);
         return false;
       }
       if(d&&d.status=='conflict'){
@@ -719,15 +743,18 @@ function pushToSheet(payload,silent,fromQueue){
         if(!silent)toast(d.message||'غير مصرح بهذه العملية');
         return true; // forbidden is terminal
       }
+      _lastSyncErr=(d&&d.message)?d.message:'خطأ غير متوقع';
       setSyncUI('','فشل الحفظ');
-      if(!silent)toast('لم يُحفظ بالجدول: '+(d&&d.message?d.message:'خطأ غير متوقع'));
+      if(!silent)toast('لم يُحفظ بالجدول: '+_lastSyncErr);
       if(!fromQueue)queuePending(bodyObj);
       return false;
     })
-    .catch(function(){
+    .catch(function(err){
+      if(tm)clearTimeout(tm);
+      _lastSyncErr=(err&&err.name==='AbortError')?'انتهت مهلة الاتصال بالخادم':(err&&err.message?err.message:'انقطع الاتصال');
       setSyncUI('','بانتظار الشبكة');
       if(!fromQueue)queuePending(bodyObj);
-      if(!silent)toast('تم الحفظ محلياً في الطابور — سيُرسل تلقائياً عند توفر الشبكة');
+      if(!silent)toast('تم الحفظ محلياً في الطابور ('+_lastSyncErr+') — سيُرسل تلقائياً عند توفر الشبكة');
       return false;
     });
 }
@@ -996,6 +1023,7 @@ function viewHome(){
       +'<div><div class="tg">'+tag()+'</div><div class="mu" style="margin-top:4px">أهلاً '+esc(tr?tr.name:'')+' — جاهزين للجلسات</div></div>'
       +'<div class="dk-quick">'
       +'<button class="pill f" onclick="go(2)">+ مسح QR / بدء جلسة</button>'
+      +'<button class="pill sv" onclick="openMissedSessionSheet()">+ جلسة فائتة</button>'
       +'<button class="pill sv" onclick="pullFromSheet(true)">تحديث</button>'
       +'</div></div>'
       +'<div class="kpis">'
@@ -1332,14 +1360,127 @@ function checkoutSession(logId){
 
 // === View 3: Director Panel (Full Admin Suite, Dynamic Partners, Audit, Backup, CSV) ===
 function setAdmTab(t){st.admTab=t;render()}
+
+function calcMissedEndStr(startStr,hours){
+  if(!startStr||!/^\d{1,2}:\d{2}$/.test(startStr))return '';
+  var p=startStr.split(':');
+  var total=Number(p[0])*60+Number(p[1])+Math.round(Number(hours||0)*60);
+  total=((total%1440)+1440)%1440;
+  var hh=('0'+Math.floor(total/60)).slice(-2);
+  var mm=('0'+(total%60)).slice(-2);
+  return hh+':'+mm;
+}
+function updateMissedPreview(){
+  var sEl=document.getElementById('ms-start');
+  var hEl=document.getElementById('ms-hrs');
+  var pEl=document.getElementById('ms-prev');
+  if(!sEl||!hEl||!pEl)return;
+  var hrs=Math.max(0.25,Math.min(12,Number(hEl.value||0)));
+  var endStr=calcMissedEndStr(sEl.value,hrs);
+  if(endStr){
+    pEl.textContent='وقت البداية: '+sEl.value+' ← وقت النهاية: '+endStr+' ('+hrs+' ساعة)';
+  }else pEl.textContent='أدخل وقت البداية والمدة لحساب النهاية تلقائياً';
+}
+function setMissedDur(hrs){
+  var hEl=document.getElementById('ms-hrs');
+  if(hEl)hEl.value=hrs;
+  document.querySelectorAll('.ms-dur-btn').forEach(function(b){
+    b.className='pill ms-dur-btn sm '+(Number(b.dataset.h)===Number(hrs)?'f':'sv');
+  });
+  updateMissedPreview();
+}
+function openMissedSessionSheet(){
+  var isAdm=!!st.adminUnlocked;
+  if(!st.students||!st.students.length){toast('لا يوجد طلاب محمّلين — اضغط تحديث أولاً');return}
+  var today=fmtDate(new Date());
+  var stuOpts=st.students.map(function(s){
+    return '<option value="'+esc(s.id)+'">'+esc(s.name)+' ('+esc(s.id)+')</option>';
+  }).join('');
+  var subOpts=SUBJECTS.map(function(sub){
+    return '<option value="'+esc(sub)+'">'+esc(sub)+'</option>';
+  }).join('');
+  var trRow='';
+  if(isAdm){
+    var trOpts=(st.teachers||[]).map(function(t){
+      return '<option value="'+esc(t.id)+'"'+(t.id==st.currentTeacherId?' selected':'')+'>'+esc(t.name)+'</option>';
+    }).join('');
+    trRow='<label class="mu" style="display:block;font-weight:700;margin:6px 0 3px">الأستاذ</label>'
+      +'<select class="fld" id="ms-tid" style="margin:0">'+trOpts+'</select>';
+  }
+  var durBtns=[0.5,1,1.5,2,2.5,3].map(function(h){
+    return '<button type="button" class="pill ms-dur-btn sm '+(h===1?'f':'sv')+'" data-h="'+h+'" onclick="setMissedDur(this.dataset.h)">'+h+' س</button>';
+  }).join('');
+  openSheet('<b>تسجيل جلسة فائتة</b>'
+    +'<span class="mu">لإضافة جلسة سابقة لم تُسجّل بسبب نسيان أو انقطاع نت/شحن — تُحسب أجورها تلقائياً على الخادم</span>'
+    +'<label class="mu" style="display:block;font-weight:700;margin:6px 0 3px">الطالب</label>'
+    +'<select class="fld" id="ms-sid" style="margin:0">'+stuOpts+'</select>'
+    +trRow
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px">'
+    +'<div><label class="mu" style="display:block;font-weight:700;margin-bottom:3px">المادة</label><select class="fld" id="ms-sub" style="margin:0">'+subOpts+'</select></div>'
+    +'<div><label class="mu" style="display:block;font-weight:700;margin-bottom:3px">عدد الطلاب</label><input class="fld" id="ms-grp" type="number" min="1" max="30" value="1" style="margin:0"></div>'
+    +'</div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px">'
+    +'<div><label class="mu" style="display:block;font-weight:700;margin-bottom:3px">اليوم / التاريخ</label><input class="fld" id="ms-date" type="date" value="'+esc(today)+'" max="'+esc(today)+'" style="margin:0;direction:ltr"></div>'
+    +'<div><label class="mu" style="display:block;font-weight:700;margin-bottom:3px">وقت البداية</label><input class="fld" id="ms-start" type="time" value="17:00" oninput="updateMissedPreview()" style="margin:0;direction:ltr"></div>'
+    +'</div>'
+    +'<label class="mu" style="display:block;font-weight:700;margin:8px 0 4px">المدة (ساعات)</label>'
+    +'<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px">'+durBtns+'</div>'
+    +'<input class="fld" id="ms-hrs" type="number" step="0.25" min="0.25" max="12" value="1" oninput="updateMissedPreview()" placeholder="أو أدخل مدة مخصصة مثل 1.25" style="margin:0;direction:ltr">'
+    +'<div id="ms-prev" class="mu" style="margin:8px 0;padding:8px 10px;background:var(--s2);border-radius:9px;text-align:center;font-weight:700;color:var(--ac2)"></div>'
+    +'<input class="fld" id="ms-note" type="text" placeholder="ملاحظة (اختياري): نسيان / انقطاع نت أو كهرباء" style="margin:0 0 10px">'
+    +'<button class="pill f btn-full" onclick="submitMissedSession()">حفظ الجلسة الفائتة</button>'
+    +'<button class="back" onclick="closeSheet()">إلغاء</button>');
+  updateMissedPreview();
+}
+function submitMissedSession(){
+  var isAdm=!!st.adminUnlocked;
+  var sid=($('#ms-sid')&&$('#ms-sid').value)||'';
+  var s=findStudent(sid);
+  if(!s){toast('اختر طالباً صحيحاً');return}
+  var tid=isAdm?(($('#ms-tid')&&$('#ms-tid').value)||st.currentTeacherId):st.currentTeacherId;
+  var tr=getTeacher(tid);
+  if(!tr){toast('اختر أستاذاً صحيحاً');return}
+  var sub=($('#ms-sub')&&$('#ms-sub').value)||'متابعة';
+  var grp=Math.max(1,Math.round(Number(($('#ms-grp')&&$('#ms-grp').value)||1)));
+  var dateStr=($('#ms-date')&&$('#ms-date').value)||fmtDate(new Date());
+  var startStr=($('#ms-start')&&$('#ms-start').value)||'';
+  var hrs=Number(($('#ms-hrs')&&$('#ms-hrs').value)||0);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)){toast('أدخل تاريخاً صحيحاً');return}
+  if(!/^\d{1,2}:\d{2}$/.test(startStr)){toast('أدخل وقت البداية');return}
+  if(!(hrs>=0.25&&hrs<=12)){toast('المدة يجب أن تكون بين 0.25 و 12 ساعة');return}
+  var endStr=calcMissedEndStr(startStr,hrs);
+  var rawNote=(($('#ms-note')&&$('#ms-note').value)||'').trim();
+  var notes='[جلسة فائتة]'+(rawNote?' '+rawNote:'');
+  var dt=new Date(dateStr+'T'+startStr+':00');
+  var startTs=isNaN(dt.getTime())?Date.now():dt.getTime();
+  var log={
+    logId:genUid('LOG'),date:dateStr,studentId:s.id,studentName:s.name,
+    teacherId:tr.id,teacherName:tr.name,sessionType:sub,
+    checkInTs:startTs,checkOutTs:startTs+Math.round(hrs*3600000),
+    checkInStr:startStr,checkOutStr:endStr,hours:hrs,groupSize:grp,
+    alarmMinutes:0,alarmAtTs:null,status:'completed',notes:notes,_unsynced:true
+  };
+  var chg=calcCharge(s,log);
+  var tc=calcTeacherPay(chg,hrs,s,tr,sub);
+  log.studentCharge=chg;log.teacherPay=tc.pay;log.teacherPayMode=tc.mode;log.teacherPayValue=tc.value;
+  st.logs.unshift(log);saveState();closeSheet();render();
+  pushToSheet({
+    action:'checkout',logId:log.logId,date:log.date,studentId:s.id,studentName:s.name,
+    teacher:tr.name,teacherName:tr.name,sessionType:sub,checkIn:startStr,checkOut:endStr,
+    hours:hrs,groupSize:grp,status:'مكتمل',notes:notes,
+    studentRate:hrs>0?Math.round(chg/hrs):0,studentCharge:chg,teacherRate:tc.rate,teacherPay:tc.pay
+  }).then(function(ok){
+    if(ok)toast('تم تسجيل الجلسة الفائتة وحسابها بالجدول ✓');
+  });
+}
 function viewAdmin(){
   if(!st.adminUnlocked){
     return '<div class="fr" style="text-align:center;margin-top:24px"><h2>لوحة المدير</h2><p class="mu">مخصصة للإدارة لعرض التوزيع المالي وتسجيل الدفعات وسجل التدقيق</p><button class="pill f btn-full" style="margin-top:10px" onclick="openAdminPass()">فتح بكلمة مرور المدير</button></div>';
   }
   var tabs=['fin','pay','tr','aud'];
   var idx=Math.max(0,tabs.indexOf(st.admTab));
-  return '<h2>لوحة المدير</h2>'
-    +'<div class="seg" id="adms" style="--i:'+idx+';grid-template-columns:repeat(4,1fr);margin-bottom:12px"><i></i>'
+  return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px"><h2 style="margin:0">لوحة المدير</h2><button class="pill f sm" onclick="openMissedSessionSheet()">+ إضافة جلسة فائتة</button></div>'
+    +'<div class="seg four" id="adms" style="--i:'+idx+';margin-bottom:12px"><i></i>'
     +'<button class="'+(st.admTab=='fin'?'on':'')+'" data-atab="fin" onclick="setAdmTab(this.dataset.atab)">المالي</button>'
     +'<button class="'+(st.admTab=='pay'?'on':'')+'" data-atab="pay" onclick="setAdmTab(this.dataset.atab)">الدفعات</button>'
     +'<button class="'+(st.admTab=='tr'?'on':'')+'" data-atab="tr" onclick="setAdmTab(this.dataset.atab)">الأساتذة</button>'
@@ -1438,11 +1579,11 @@ function admTeachers(){
     +st.teachers.map(function(t){
       var hp=(typeof t.hasPassword==='boolean')?t.hasPassword:!!t.password;
       return '<div class="srow"><span><strong>'+esc(t.name)+'</strong><span class="mu">'+esc(t.subject||'')+' • '+(hp?'محمي ✓':'بانتظار التفعيل')+'</span></span>'
-        +'<div style="display:flex;gap:5px;flex-wrap:wrap">'
+        +'<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">'
         +'<button class="pill sv sm" data-tid="'+esc(t.id)+'" onclick="openTeacherStatement(this.dataset.tid)">كشف</button>'
         +'<button class="pill sv sm" data-tid="'+esc(t.id)+'" onclick="shareTeacherWA(this.dataset.tid)">واتساب</button>'
         +(!hp?'<button class="pill f sm" data-tid="'+esc(t.id)+'" onclick="issueTeacherActivationCode(this.dataset.tid)">رمز تفعيل</button>':'')
-        +'<button class="pill f sm" data-tid="'+esc(t.id)+'" onclick="openAdminResetTeacherPass(this.dataset.tid)">كلمة سر</button>'
+        +'<button class="pill f sm" data-tid="'+esc(t.id)+'" onclick="openAdminResetTeacherPass(this.dataset.tid)">كلمة المرور</button>'
         +'</div></div>';
     }).join('')
     +'</div>';
@@ -1458,19 +1599,42 @@ function issueTeacherActivationCode(tid){
     }else toast(d&&d.message?d.message:'تعذّر إصدار رمز التفعيل');
   }).catch(function(){toast('تعذّر الاتصال بالخادم')});
 }
+function togglePassVis(inpId,btn){
+  var el=document.getElementById(inpId);if(!el)return;
+  var show=el.type==='password';
+  el.type=show?'text':'password';
+  if(btn)btn.textContent=show?'إخفاء':'إظهار';
+}
+function copyPassText(txt){
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){toast('تم نسخ كلمة المرور ✓')}).catch(function(){toast('انسخها يدوياً')});
+  }else toast('انسخها يدوياً');
+}
 function openAdminResetTeacherPass(tid){
   var t=getTeacher(tid);if(!t)return;
-  openSheet('<b>إعادة تعيين كلمة مرور الأستاذ</b><span class="mu">'+esc(t.name)+' — سيتم إبطال جميع جلساته القديمة فوراً</span>'
-    +'<input class="fld" id="rtp-inp" type="password" placeholder="كلمة مرور مؤقتة جديدة (6 أحرف على الأقل)">'
-    +'<button class="pill f btn-full" data-tid="'+esc(tid)+'" onclick="submitAdminResetTeacherPass(this.dataset.tid)">حفظ وإبطال الجلسات</button>'
+  openSheet('<b>تعيين كلمة مرور جديدة للأستاذ</b><span class="mu">'+esc(t.name)+' — سيتم إبطال جلساته القديمة فوراً</span>'
+    +'<div style="display:flex;gap:6px;align-items:center">'
+    +'<input class="fld" id="rtp-inp" type="text" placeholder="كلمة مرور جديدة (6 أحرف على الأقل)" style="margin:0;flex:1;direction:ltr">'
+    +'<button type="button" class="pill sv sm" onclick="togglePassVis(\'rtp-inp\',this)">إخفاء</button>'
+    +'</div>'
+    +'<button class="pill f btn-full" style="margin-top:10px" data-tid="'+esc(tid)+'" onclick="submitAdminResetTeacherPass(this.dataset.tid)">حفظ وإبطال الجلسات القديمة</button>'
     +'<button class="back" onclick="closeSheet()">إلغاء</button>');
 }
 function submitAdminResetTeacherPass(tid){
   var val=($('#rtp-inp').value||'').trim();
   if(val.length<6){toast('كلمة المرور 6 أحرف على الأقل');return}
-  pushToSheet({action:'admin_reset_teacher_password',teacherId:tid,newPassword:val}).then(function(ok){
-    if(ok){toast('تمت إعادة تعيين كلمة مرور الأستاذ ✓');closeSheet()}
-  });
+  var t=getTeacher(tid);
+  postAuthRaw({action:'admin_reset_teacher_password',token:getTok()||st.sessionToken,teacherId:tid,newPassword:val}).then(function(d){
+    if(d&&d.status==='ok'){
+      openSheet('<b>تم تغيير كلمة المرور ✓</b>'
+        +'<span class="mu">'+(t?esc(t.name):esc(tid))+' — احفظ أو انسخ كلمة المرور الجديدة الآن (لا تُخزّن كنص صريح على الخادم)</span>'
+        +'<div style="text-align:center;font-size:20px;font-weight:900;direction:ltr;padding:12px;margin:10px 0;background:var(--s2);border:1.5px solid var(--ac);border-radius:10px;color:var(--ac2);word-break:break-all">'+esc(val)+'</div>'
+        +'<button class="pill f btn-full" data-val="'+esc(val)+'" onclick="copyPassText(this.dataset.val)">نسخ كلمة المرور</button>'
+        +'<button class="back" onclick="closeSheet()">إغلاق</button>');
+    }else{
+      toast(d&&d.message?d.message:'فشل إعادة تعيين كلمة المرور');
+    }
+  }).catch(function(){toast('تعذّر الاتصال بالخادم — تحقق من الإنترنت وحاول مجدداً')});
 }
 function admAudit(){
   var list=st.auditLog||[];
@@ -1549,12 +1713,12 @@ function openChangeOwnPass(forced){
 function submitChangeOwnPass(){
   var oldP=($('#cp-old').value||'').trim(),newP=($('#cp-new').value||'').trim();
   if(!oldP||newP.length<6){toast('تحقق من كلمتي المرور (الجديدة 6 أحرف على الأقل)');return}
-  postAuthRaw({action:'change_own_password',token:st.sessionToken,oldPassword:oldP,newPassword:newP}).then(function(d){
+  postAuthRaw({action:'change_own_password',token:getTok()||st.sessionToken,oldPassword:oldP,newPassword:newP}).then(function(d){
     if(d&&d.status==='ok'&&d.session){
       setTok(d.session.token);st.sessionToken=d.session.token;st.sessionExpiresAt=d.session.expiresAt;saveState();
       toast('تم تغيير كلمة المرور وتأمين الجلسة ✓');closeSheet();
     }else toast(d&&d.message?d.message:'فشل تغيير كلمة المرور');
-  }).catch(function(){toast('تعذّر الاتصال بالخادم')});
+  }).catch(function(){toast('تعذّر الاتصال بالخادم — حاول مجدداً')});
 }
 function openTeacherStatement(tid){
   var t=getTeacher(tid);if(!t)return;
@@ -1611,7 +1775,7 @@ function cancelSession(logId){
 // === View 4: Account & Settings (Theme + Notifications + Sync + Brand Footer) ===
 function viewMe(){
   var tr=getTeacher(st.currentTeacherId);
-  var ti=['auto','light','dark'].indexOf(st.theme);
+  var ti=Math.max(0,['auto','light','dark'].indexOf(st.theme));
   return '<h2>'+(tr?esc(tr.name):'حسابي')+'</h2>'
     +'<div class="mu" style="margin:-6px 0 14px">'+(tr?esc(tr.subject||''):'')+(st.adminUnlocked?' • صلاحية مدير مفعّلة':'')+'</div>'
     +'<div class="mu" style="margin-bottom:6px;font-weight:700">المظهر</div>'
@@ -1623,8 +1787,9 @@ function viewMe(){
     +'<div class="card"><h3>الإشعارات والمنبّه</h3><p class="mu" style="margin:0 0 10px">لتشغيل تنبيهات الخلفية فوق شاشة الموبايل</p>'
     +'<button class="pill f btn-full" onclick="enableNotifs()">تفعيل الإشعارات</button></div>'
     +'<div class="card"><h3>المزامنة مع Google Sheet</h3>'
-    +'<button class="pill f btn-full" onclick="pullFromSheet(true)">تحديث البيانات الآن</button>'
-    +'<button class="pill sv btn-full" style="margin-top:8px" onclick="openChangeOwnPass(false)">تغيير كلمة المرور</button>'
+    +'<button class="pill f btn-full" onclick="pullFromSheet(true)">تحديث البيانات الآن</button></div>'
+    +'<div class="card"><h3>الحساب والأمان</h3>'
+    +'<button class="pill f btn-full" onclick="openChangeOwnPass(false)">تغيير كلمة المرور</button>'
     +'<button class="pill sv btn-full" style="margin-top:8px" onclick="revokeAllMySessions()">إبطال جميع جلساتي</button>'
     +'<button class="pill sv btn-full" style="margin-top:8px" onclick="logout()">تسجيل الخروج</button></div>'
     +'<div style="text-align:center;margin:24px 0 8px"><img src="'+(isDark()?LOGO_D:LOGO_L)+'" alt="HY CORE" style="width:105px"><div class="mu" style="margin-top:6px;font-weight:700">'+tag()+'</div><div class="mu" style="margin-top:4px;font-size:11px">دمشق — الميدان — الكورنيش • <span dir="ltr" style="unicode-bidi:isolate;display:inline-block">+963 981 768 529</span></div></div>';
