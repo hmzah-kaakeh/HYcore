@@ -1,6 +1,6 @@
 // hycore-v14 (Mandatory Core Asset Install + Scoped Cache Cleanup + Logged Secondary Failures)
 const CACHE_PREFIX = 'hycore-shell-';
-const CACHE_NAME = 'hycore-shell-v14-18';
+const CACHE_NAME = 'hycore-shell-v14-21';
 const CORE_ASSETS = ['./index.html'];
 const SECONDARY_ASSETS = [
   './',

@@ -568,12 +568,13 @@ function stripPauseTags(notes){
   return String(notes||'').replace(/\s*\|?\s*\[PAUSED:\d+\|PMS:\d+\]/g,'').replace(/\s*\|?\s*\[PMS:\d+\]/g,'').replace(/^\s*\|\s*/,'').trim();
 }
 function applyPauseFromNotes(log){
-  if(!log||!log.notes)return log;
+  if(!log)return log;
   var n=String(log.notes||'');
   var mp=/\[PAUSED:(\d+)\|PMS:(\d+)\]/.exec(n);
   if(mp){log.isPaused=true;log.pauseStartTs=Number(mp[1]);log.pausedMs=Number(mp[2]);return log;}
   var mr=/\[PMS:(\d+)\]/.exec(n);
   if(mr){log.isPaused=false;log.pauseStartTs=null;log.pausedMs=Number(mr[1]);return log;}
+  log.isPaused=false;log.pauseStartTs=null;
   return log;
 }
 function buildPauseTag(log){
@@ -647,7 +648,10 @@ function parseGasJson(txt){
   }catch(e){}
   return null;
 }
+var _isPulling=false;
 function pullFromSheet(showToast,isRetry){
+  if(_isPulling&&!isRetry&&!showToast)return Promise.resolve(false);
+  _isPulling=true;
   st.webhookUrl=DEFAULT_WEBHOOK;
   var url=DEFAULT_WEBHOOK;
   var tok=getTok()||st.sessionToken;
@@ -704,6 +708,7 @@ function pullFromSheet(showToast,isRetry){
         if(Array.isArray(d.auditLog))st.auditLog=d.auditLog;
         saveState();
         var pendingCnt=getQueue().length;
+        _isPulling=false;
         setSyncUI(pendingCnt?'':'ok',pendingCnt?('بانتظار ('+pendingCnt+')'):'متزامن ✓');
         try{if(st.currentTeacherId)render();else showLogin()}catch(e){}
         if(pendingCnt){
@@ -716,9 +721,11 @@ function pullFromSheet(showToast,isRetry){
       }
       setSyncUI('','إعادة المحاولة');
       if(showToast)toast(d&&d.message?d.message:'الرد غير مكتمل — أعد المحاولة');
+      _isPulling=false;
       return false;
     })
     .catch(function(err){
+      _isPulling=false;
       if(tm)clearTimeout(tm);
       if(!isRetry){
         return new Promise(function(res){setTimeout(res,1200)}).then(function(){return pullFromSheet(showToast,true)});
@@ -958,6 +965,7 @@ function render(){
 
 // === Login Overlay (Server-Authenticated Sessions + Salted SHA-256 on Backend) ===
 function showLogin(){
+  var _nv=document.getElementById('nav');if(_nv)_nv.style.display='none';
   var o=$('#login-ovl');
   if(!o){o=document.createElement('div');o.id='login-ovl';o.className='ovl';o.style.zIndex=30;$('#app').appendChild(o)}
   var list=st.teachers.length?st.teachers.map(function(t){
@@ -975,7 +983,7 @@ function showLogin(){
     +'</div>'
     +'<p class="mu" style="text-align:center;margin-top:18px">'+tag()+'</p></div>';
 }
-function hideLogin(){var o=$('#login-ovl');if(o)o.remove()}
+function hideLogin(){var o=$('#login-ovl');if(o)o.remove();var _nv=document.getElementById('nav');if(_nv)_nv.style.display=''}
 
 function openTeacherPass(tid){
   var t=getTeacher(tid);if(!t)return;
@@ -1190,11 +1198,13 @@ function viewHome(){
   // === DIRECTOR VIEW (Full Command Dashboard — Password Protected!) ===
   var active=myActive;
   var ft=getFinTotals();
+  var pendCount=(st.logs||[]).filter(function(l){return l.status==='pending'||String(l.status||'').indexOf('اعتماد')!==-1}).length;
   var h='<div class="hero dk-hero-row">'
     +'<div><div class="tg">'+tag()+'</div><div class="mu" style="margin-top:4px">لوحة القيادة المباشرة — صلاحية المدير مفعّلة</div></div>'
     +'<div class="dk-quick">'
     +'<button class="pill f" onclick="go(2)">+ مسح QR / جلسة جديدة</button>'
     +'<button class="pill sv" onclick="openGuestSessionSheet()">+ طالب مؤقت</button>'
+    +'<button class="pill" style="background:#1B4479;color:#FFFFFF;border-color:#1B4479;display:inline-flex;align-items:center;gap:6px" onclick="go(3)">مراجعة الجلسات <span style="display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;border-radius:99px;font-size:11px;font-weight:900;background:'+(pendCount>0?'#FFFFFF':'rgba(255,255,255,.22)')+';color:'+(pendCount>0?'#1B4479':'#FFFFFF')+'">'+pendCount+'</span></button>'
     +'<button class="pill sv" onclick="openGroupSessionSheet()">+ جلسة جماعية</button>'
     +'<button class="pill sv" onclick="openMissedSessionSheet()">+ جلسة فائتة</button>'
     +'<button class="pill sv" onclick="go(3)">الإدارة</button>'
@@ -1266,6 +1276,31 @@ function updateTimers(){
   if(clk){var d=new Date();clk.textContent=fmtDate(d)+' • '+d.toLocaleTimeString('ar-SY',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
 }
 setInterval(function(){if(st.currentTeacherId)updateTimers()},1000);
+
+// === Mobile Back Button Handler (no accidental app exit!) ===
+(function(){
+  var _lastBackTs=0;
+  try{if(history.state===null)history.replaceState({hy:'home'},'');history.pushState({hy:'app'},'');}catch(e){}
+  window.addEventListener('popstate',function(){
+    var stmt=document.getElementById('stmt-ovl');
+    if(stmt){try{closeStatement();}catch(e){stmt.remove();}try{history.pushState({hy:'app'},'');}catch(e){}return;}
+    var sh=document.getElementById('sheet');
+    if(sh&&sh.classList.contains('on')){try{closeSheet();}catch(e){}try{history.pushState({hy:'app'},'');}catch(e){}return;}
+    if(st&&st.currentTeacherId&&st.tab!==0){go(0);try{history.pushState({hy:'app'},'');}catch(e){}return;}
+    var now=Date.now();
+    if(now-_lastBackTs<2200){return;}
+    _lastBackTs=now;
+    toast('اضغط رجوع مرة أخرى للخروج من التطبيق');
+    try{history.pushState({hy:'app'},'');}catch(e){}
+  });
+})();
+
+setInterval(function(){
+  if(st.currentTeacherId&&!document.hidden&&(getTok()||st.sessionToken)){
+    var hasAct=(st.logs||[]).some(function(l){return l.status==='active'});
+    if(hasAct)pullFromSheet(false);
+  }
+},20000);
 
 // === View 1: Students Directory + WhatsApp + Add + Printable QR ===
 var stuQuery='';
@@ -1771,6 +1806,9 @@ function togglePauseSession(logId){
     teacher:tr?tr.name:'',teacherName:tr?tr.name:'',
     sessionType:log.sessionType,checkIn:log.checkInStr,checkOut:'',
     groupSize:log.groupSize||1,status:'نشط',notes:log.notes
+  }).then(function(ok){
+    if(ok){toast(log.isPaused?'✓ تم حفظ الإيقاف المؤقت على السيرفر':'✓ تم حفظ الاستئناف على السيرفر');}
+    else{toast('⚠ تعذّرت مزامنة الإيقاف حالياً — سيبقى بالانتظار');}
   });
 }
 
@@ -1811,7 +1849,7 @@ function openGuestSessionSheet(){
     +'<div><label class="mu" style="display:block;font-weight:700;margin-bottom:3px">القيمة</label><input class="fld" id="gs-pval" type="number" min="0" value="60" placeholder="مثلاً 60" style="margin:0;direction:ltr"></div>'
     +'</div>'):('<div class="mu" style="margin-top:8px;padding:8px 10px;background:var(--s2);border-radius:9px;text-align:center">تُحفظ الجلسة بحالة <b>بانتظار اعتماد المدير</b> لتحديد السعر وحصة الأستاذ</div>'))
     +'<input class="fld" id="gs-note" placeholder="ملاحظة (اختياري)" style="margin:8px 0 10px">'
-    +'<button class="pill f btn-full" onclick="submitGuestSession()">حفظ / بدء جلسة الضيف</button>'
+    +'<button class="pill f btn-full" id="gs-sub-btn" onclick="submitGuestSession()">حفظ / بدء جلسة الضيف</button>'
     +'<button class="back" onclick="closeSheet()">إلغاء</button>');
   window._guestMode='live';
 }
@@ -1823,6 +1861,7 @@ function setGuestMode(m){
   if(box)box.style.display=(m==='done'?'block':'none');
 }
 function submitGuestSession(){
+  var _gb=document.getElementById('gs-sub-btn');if(_gb&&_gb.disabled)return;
   var isAdm=!!st.adminUnlocked;
   var name=(($('#gs-name')&&$('#gs-name').value)||'').trim();
   if(!name){toast('أدخل اسم الطالب المؤقت');return}
@@ -1837,6 +1876,7 @@ function submitGuestSession(){
   var customStuRule=(isAdm&&pMode!=='افتراضي')?{teacherPayMode:pMode,teacherPayValue:pVal}:null;
   var rawNote=(($('#gs-note')&&$('#gs-note').value)||'').trim();
   var notes='[طالب مؤقت]'+(!isAdm&&price>0?' [مقترح: '+price+']':'')+(rawNote?' '+rawNote:'');
+  if(_gb){_gb.disabled=true;_gb.textContent='جارٍ الحفظ...';}
   var guestId=genUid('GUEST');
   var mode=window._guestMode||'live';
   if(mode==='live'){
@@ -1848,7 +1888,7 @@ function submitGuestSession(){
       checkInTs:now.getTime(),checkOutTs:null,checkInStr:fmtTime(now),checkOutStr:'',
       hours:0,groupSize:1,alarmMinutes:0,alarmAtTs:null,status:'active',notes:notes,_unsynced:true
     };
-    st.logs.unshift(log);saveState();closeSheet();go(0);
+    st.logs.unshift(log);if(!st.activeStudentIds)st.activeStudentIds=[];if(st.activeStudentIds.indexOf(guestId)===-1)st.activeStudentIds.push(guestId);saveState();closeSheet();go(0);
     pushToSheet({action:'sync_log',logId:log.logId,date:log.date,studentId:guestId,studentName:name,isGuest:true,customPrice:price,useCustomPrice:true,customTeacherPay:(pMode!=='افتراضي'),teacherPayMode:pMode,teacherPayValue:pVal,teacher:tr.name,teacherName:tr.name,sessionType:sub,checkIn:log.checkInStr,checkOut:'',groupSize:1,status:'نشط',notes:notes});
     toast('بدأ المؤقت للضيف '+name+' ('+fmtNum(price)+' ل.س)');
   }else{
@@ -1908,7 +1948,7 @@ function openGroupSessionSheet(){
     +'<div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 4px"><b style="font-size:13px">الطلاب المشاركون</b><button type="button" class="pill sv sm" onclick="addGroupMemberRow()">+ إضافة طالب</button></div>'
     +'<div id="gp-rows" style="display:flex;flex-direction:column;gap:6px;max-height:210px;overflow-y:auto;margin-bottom:8px"></div>'
     +'<div id="gp-sum" class="mu" style="margin:0 0 10px;padding:8px 10px;background:var(--s2);border-radius:9px;text-align:center;font-weight:700;color:var(--ac2)"></div>'
-    +'<button class="pill f btn-full" onclick="submitGroupSession()">حفظ الجلسة الجماعية</button>'
+    +'<button class="pill f btn-full" id="gp-sub-btn" onclick="submitGroupSession()">حفظ الجلسة الجماعية</button>'
     +'<button class="back" onclick="closeSheet()">إلغاء</button>');
   addGroupMemberRow();
   addGroupMemberRow();
@@ -1945,6 +1985,7 @@ function updateGroupSummary(){
   box.textContent=st.adminUnlocked?('العدد: '+cnt+' • إجمالي الطلاب: '+fmtNum(tot)+' ل.س • أجر الأستاذ: '+fmtNum(tTot)+' ل.س'):('العدد: '+cnt+' • إجمالي الطلاب (مقترح): '+fmtNum(tot)+' ل.س');
 }
 function submitGroupSession(){
+  var _gpb=document.getElementById('gp-sub-btn');if(_gpb&&_gpb.disabled)return;
   var isAdm=!!st.adminUnlocked;
   var tid=isAdm?(($('#gp-tid')&&$('#gp-tid').value)||st.currentTeacherId):st.currentTeacherId;
   var tr=getTeacher(tid);
@@ -1970,6 +2011,7 @@ function submitGroupSession(){
     }
   });
   if(!members.length){toast('أضف طالباً واحداً على الأقل');return}
+  if(_gpb){_gpb.disabled=true;_gpb.textContent='جارٍ الحفظ...';}
   var grpTag=genUid('GRP');
   var grpCount=members.length;
   var totalSum=0;
@@ -2043,7 +2085,7 @@ function openApproveLogSheet(logId){
     +'<div><label class="mu" style="display:block;font-weight:700;margin-bottom:3px">القيمة</label><input class="fld" id="ap-pval" type="number" min="0" value="60" data-lid="'+esc(l.logId)+'" oninput="updateApprovePreview(this.dataset.lid)" style="margin:0;direction:ltr"></div>'
     +'</div>'
     +'<div id="ap-prev" class="mu" style="margin:10px 0;padding:8px 10px;background:var(--s2);border-radius:9px;text-align:center;font-weight:700;color:var(--ac2)"></div>'
-    +'<button class="pill f btn-full" data-lid="'+esc(l.logId)+'" onclick="submitApproveLog(this.dataset.lid)">اعتماد وتثبيت الجلسة</button>'
+    +'<button class="pill f btn-full" id="ap-sub-btn" data-lid="'+esc(l.logId)+'" onclick="submitApproveLog(this.dataset.lid)">اعتماد وتثبيت الجلسة</button>'
     +'<button class="back" onclick="closeSheet()">إلغاء</button>');
   updateApprovePreview(l.logId);
 }
@@ -2066,18 +2108,18 @@ function submitApproveLog(logId){
   var price=Math.max(0,Math.round(Number(($('#ap-price')&&$('#ap-price').value)||0)));
   var pMode=($('#ap-pmode')&&$('#ap-pmode').value)||'نسبة %';
   var pVal=Math.max(0,Number(($('#ap-pval')&&$('#ap-pval').value)||0));
-  pushToSheet({action:'approve_log',logId:logId,customPrice:price,hours:l.hours,teacherPayMode:pMode,teacherPayValue:pVal}).then(function(r){
-    if(r&&r.status==='ok'){
+  var btn=document.getElementById('ap-sub-btn');
+  if(btn){if(btn.disabled)return;btn.disabled=true;btn.textContent='جارٍ الاعتماد...';}
+  pushToSheet({action:'approve_log',logId:logId,customPrice:price,hours:l.hours,teacherPayMode:pMode,teacherPayValue:pVal}).then(function(ok){
+    if(btn){btn.disabled=false;btn.textContent='اعتماد وتثبيت الجلسة';}
+    if(ok){
       l.status='completed';
-      l.studentCharge=Number(r.studentCharge||price);
-      l.teacherPay=Number(r.teacherPay||0);
-      l.teacherPayMode=r.teacherPayMode||pMode;
-      l.teacherPayValue=Number(r.teacherPayValue||pVal);
+      if(typeof l.studentCharge!=='number'||l.studentCharge<=0)l.studentCharge=price;
       if((l.notes||'').indexOf('معتمد')===-1)l.notes=(l.notes?l.notes+' | ':'')+'[معتمد: المدير]';
       saveState();closeSheet();render();
-      toast('تم اعتماد الجلسة ✓ — أجر الأستاذ: '+fmtNum(l.teacherPay)+' ل.س');
+      toast('تم اعتماد الجلسة بنجاح ✓ — أجر الأستاذ: '+fmtNum(l.teacherPay||0)+' ل.س');
     }else{
-      toast((r&&r.message)||'تعذّر اعتماد الجلسة — تحقق من الاتصال');
+      toast(_lastSyncErr||'تعذّر اعتماد الجلسة — تحقق من الاتصال');
     }
   });
 }
