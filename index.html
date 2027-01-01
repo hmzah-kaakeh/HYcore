@@ -172,7 +172,7 @@ nav .mid.on span{color:var(--ac2)}
 
   .qa-front{background:linear-gradient(135deg,#FFFFFF 0%,#F7FAFE 58%,#E7EFFA 100%)!important;display:flex;flex-direction:row;position:relative;overflow:hidden;height:58mm}
   .qa-strip{width:20mm;flex:none;background:linear-gradient(180deg,#1B4479 0%,#2C64A8 58%,#1E4E8C 100%)!important;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:4mm 2mm;position:relative;z-index:3}
-  .qa-strip img{width:14.5mm;height:auto;display:block}
+  .qa-strip img,.qa-strip svg.q-mark-white{width:14.8mm;height:auto;display:block}
   .qa-sline{width:6.5mm;height:1.2px;background:rgba(255,255,255,.38);border-radius:2px}
   .qa-vtxt{font-size:8px;font-weight:700;color:#EEF3F9!important;letter-spacing:.7px;writing-mode:vertical-rl;transform:rotate(180deg)}
   .qa-body{flex:1;display:flex;align-items:center;justify-content:space-between;padding:4mm 3.5mm;gap:3mm;position:relative;z-index:2;overflow:hidden}
@@ -189,7 +189,7 @@ nav .mid.on span{color:var(--ac2)}
 
   .qa-back{background:radial-gradient(circle at 50% 35%,rgba(110,155,214,.28) 0%,transparent 60%),linear-gradient(145deg,#2C64A8 0%,#1B4479 58%,#102A4D 100%)!important;color:#FFFFFF!important;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:4.5mm 4.5mm 3mm;height:58mm;position:relative;overflow:hidden}
   .qa-back-mid{position:relative;z-index:3;display:flex;flex-direction:column;align-items:center;margin-top:1.5mm}
-  .qa-back-mid img{height:11mm;width:auto;display:block;margin-bottom:1.8mm}
+  .qa-back-mid img,.qa-back-mid svg.q-mark-white{height:14.5mm;width:auto;display:block;margin-bottom:1.8mm}
   .qa-bteam{display:inline-flex;flex-direction:column;align-items:stretch;margin-bottom:1.8mm}
   .qa-bt1{font-size:9.5px;font-weight:900;color:#FFFFFF!important;line-height:1.15;white-space:nowrap}
   .qa-bt2{font-size:7px;font-weight:700;color:#EEF3F9!important;letter-spacing:2.5px;opacity:.92;line-height:1.1}
@@ -1293,7 +1293,7 @@ function saveNewStudent(){
 }
 var WM_HY_BLUE_SVG='<svg class="q-wm" xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 909 488" fill="none" stroke="#2C64A8" stroke-width="2.5" stroke-linejoin="miter" stroke-miterlimit="10" style="opacity:0.085"><path d="M0.00,480.00 L132.00,480.00 L132.00,306.00 L308.00,306.00 L308.00,480.00 L440.00,480.00 L440.00,157.98 L396.00,93.28 L396.00,436.00 L352.00,436.00 L352.00,262.00 L88.00,262.00 L88.00,436.00 L44.00,436.00 L44.00,44.00 L88.00,44.00 L88.00,218.00 L352.00,218.00 L352.00,44.00 L381.84,44.00 L560.00,306.00 L560.00,480.00 L692.00,480.00 L692.00,306.00 L900.08,0.00 L740.45,0.00 L626.00,168.31 L511.55,0.00 L424.48,0.00 L454.40,44.00 L488.26,44.00 L626.00,246.56 L763.74,44.00 L816.95,44.00 L648.00,292.46 L648.00,436.00 L604.00,436.00 L604.00,292.46 L405.13,0.00 L308.00,0.00 L308.00,174.00 L132.00,174.00 L132.00,0.00 L0.00,0.00 Z"/></svg>';
 var WM_HY_WHITE_SVG='<svg class="q-wm" xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 909 488" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="miter" stroke-miterlimit="10" style="opacity:0.095"><path d="M0.00,480.00 L132.00,480.00 L132.00,306.00 L308.00,306.00 L308.00,480.00 L440.00,480.00 L440.00,157.98 L396.00,93.28 L396.00,436.00 L352.00,436.00 L352.00,262.00 L88.00,262.00 L88.00,436.00 L44.00,436.00 L44.00,44.00 L88.00,44.00 L88.00,218.00 L352.00,218.00 L352.00,44.00 L381.84,44.00 L560.00,306.00 L560.00,480.00 L692.00,480.00 L692.00,306.00 L900.08,0.00 L740.45,0.00 L626.00,168.31 L511.55,0.00 L424.48,0.00 L454.40,44.00 L488.26,44.00 L626.00,246.56 L763.74,44.00 L816.95,44.00 L648.00,292.46 L648.00,436.00 L604.00,436.00 L604.00,292.46 L405.13,0.00 L308.00,0.00 L308.00,174.00 L132.00,174.00 L132.00,0.00 L0.00,0.00 Z"/></svg>';
-var MARK_WHITE_SVG='<svg class="q-mark-white" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 901 480" fill="#FFFFFF"><path d="M0.00,480.00 L132.00,480.00 L132.00,306.00 L308.00,306.00 L308.00,480.00 L440.00,480.00 L440.00,157.98 L396.00,93.28 L396.00,436.00 L352.00,436.00 L352.00,262.00 L88.00,262.00 L88.00,436.00 L44.00,436.00 L44.00,44.00 L88.00,44.00 L88.00,218.00 L352.00,218.00 L352.00,44.00 L381.84,44.00 L560.00,306.00 L560.00,480.00 L692.00,480.00 L692.00,306.00 L900.08,0.00 L740.45,0.00 L626.00,168.31 L511.55,0.00 L424.48,0.00 L454.40,44.00 L488.26,44.00 L626.00,246.56 L763.74,44.00 L816.95,44.00 L648.00,292.46 L648.00,436.00 L604.00,436.00 L604.00,292.46 L405.13,0.00 L308.00,0.00 L308.00,174.00 L132.00,174.00 L132.00,0.00 L0.00,0.00 Z"/></svg>';
+var MARK_WHITE_SVG='<svg class="q-mark-white" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 901 665" fill="#FFFFFF"><path d="M0.00,480.00 L132.00,480.00 L132.00,306.00 L308.00,306.00 L308.00,480.00 L440.00,480.00 L440.00,157.98 L396.00,93.28 L396.00,436.00 L352.00,436.00 L352.00,262.00 L88.00,262.00 L88.00,436.00 L44.00,436.00 L44.00,44.00 L88.00,44.00 L88.00,218.00 L352.00,218.00 L352.00,44.00 L381.84,44.00 L560.00,306.00 L560.00,480.00 L692.00,480.00 L692.00,306.00 L900.08,0.00 L740.45,0.00 L626.00,168.31 L511.55,0.00 L424.48,0.00 L454.40,44.00 L488.26,44.00 L626.00,246.56 L763.74,44.00 L816.95,44.00 L648.00,292.46 L648.00,436.00 L604.00,436.00 L604.00,292.46 L405.13,0.00 L308.00,0.00 L308.00,174.00 L132.00,174.00 L132.00,0.00 L0.00,0.00 Z"/><text x="450.5" y="646" text-anchor="middle" direction="ltr" font-family="Cairo, Arial, sans-serif" font-weight="900" font-size="162" textLength="885" lengthAdjust="spacing" fill="#FFFFFF">CORE</text></svg>';
 function buildQrCardPairHtml(s){
   var qr='https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=4&color=0B0E13&bgcolor=FFFFFF&data='+encodeURIComponent(s.id);
   var typeLbl=s.isGroupStudent?'مجموعة / جلسات':'متابعة / فردي';
@@ -1578,22 +1578,25 @@ function checkoutSession(logId){
   log.checkOutTs=now.getTime();log.checkOutStr=fmtTime(now);
   log.hours=calcBilledHours(mins);log.pausedMinutes=pausedMinutes;
   if(pausedMinutes>0){log.notes=((log.notes||'').indexOf('توقف:')===-1?((log.notes?log.notes+' | ':'')+'[توقف: '+pausedMinutes+' د]'):log.notes);}
-  log.status='completed';log._unsynced=true;st.activeStudentIds=(st.activeStudentIds||[]).filter(function(x){return x!==log.studentId});
+  var isGPre=!!log.isGuest||(String(log.studentId||'').indexOf('GUEST-')===0);
+  var needsAppr=(!st.adminUnlocked&&(isGPre||!!log.useCustomPrice));
+  log.status=needsAppr?'pending':'completed';log._unsynced=true;st.activeStudentIds=(st.activeStudentIds||[]).filter(function(x){return x!==log.studentId});
   cancelSwAlarm(log.logId);saveState();
   var isG=!!log.isGuest||(String(log.studentId||'').indexOf('GUEST-')===0);
   var chg=(isG&&Number(log.customPrice||0)>0)?Math.round(Number(log.customPrice)):(s?calcCharge(s,log):Math.round(Number(log.customPrice||0)));
-  var tc=calcTeacherPay(chg,log.hours,s,tr,log.sessionType);
+  var effStuForPay=(log.customTeacherPay&&log.teacherPayMode&&log.teacherPayMode!=='افتراضي')?{teacherPayMode:log.teacherPayMode,teacherPayValue:Number(log.teacherPayValue||0)}:s;
+  var tc=calcTeacherPay(chg,log.hours,effStuForPay,tr,log.sessionType);
   var tRate=tc.rate;
   var tPay=tc.pay;
   log.teacherPayMode=tc.mode;log.teacherPayValue=tc.value;
-  log.studentCharge=chg;log.teacherPay=tPay;saveState();
+  if(needsAppr){if(chg>0&&(log.notes||'').indexOf('مقترح:')===-1)log.notes=(log.notes?log.notes+' | ':'')+'[مقترح: '+chg+']';log.studentCharge=0;log.teacherPay=0;}else{log.studentCharge=chg;log.teacherPay=tPay;}saveState();
   var sRate=log.hours>0?Math.round(chg/log.hours):0;
   var dispName=s?s.name:(log.studentName||log.studentId);
   pushToSheet({
     action:'checkout',logId:log.logId,date:log.date,studentId:log.studentId,studentName:dispName,
-    isGuest:isG,customPrice:isG?Number(log.customPrice||chg):0,pausedMinutes:pausedMinutes,notes:log.notes||'',
+    isGuest:isG,customPrice:isG?Number(log.customPrice||chg):0,useCustomPrice:!!(isG||log.useCustomPrice),customTeacherPay:!!log.customTeacherPay,teacherPayMode:log.teacherPayMode||'',teacherPayValue:Number(log.teacherPayValue||0),pausedMinutes:pausedMinutes,notes:log.notes||'',
     teacher:tr?tr.name:'',teacherName:tr?tr.name:'',sessionType:log.sessionType,checkIn:log.checkInStr,
-    checkOut:log.checkOutStr,hours:log.hours,groupSize:log.groupSize,status:'مكتمل',
+    checkOut:log.checkOutStr,hours:log.hours,groupSize:log.groupSize,status:needsAppr?'بانتظار الاعتماد':'مكتمل',
     studentRate:sRate,studentCharge:chg,teacherRate:tRate,teacherPay:tPay
   });
   toast('خروج '+dispName+' — المحتسب: '+log.hours+' س ('+fmtNum(chg)+' ل.س)'+(pausedMinutes>0?' • خُصم '+pausedMinutes+'د توقف':''));
@@ -1768,6 +1771,10 @@ function openGuestSessionSheet(){
     +'<div><label class="mu" style="display:block;font-weight:700;margin-bottom:2px">البداية</label><input class="fld" id="gs-start" type="time" value="17:00" style="margin:0;direction:ltr;padding:7px"></div>'
     +'<div><label class="mu" style="display:block;font-weight:700;margin-bottom:2px">المدة (س)</label><input class="fld" id="gs-hrs" type="number" step="0.25" min="0.25" max="12" value="1" style="margin:0;direction:ltr;padding:7px"></div>'
     +'</div></div>'
+    +(isAdm?('<div style="display:grid;grid-template-columns:1.2fr 0.8fr;gap:8px;margin-top:8px">'
+    +'<div><label class="mu" style="display:block;font-weight:700;margin-bottom:3px">حصة الأستاذ</label><select class="fld" id="gs-pmode" style="margin:0"><option value="نسبة %">نسبة من المبلغ %</option><option value="مبلغ مقطوع">مبلغ ثابت (ل.س)</option><option value="سعر ساعة مخصص">سعر ساعة مخصص</option><option value="افتراضي">افتراضي الأستاذ</option></select></div>'
+    +'<div><label class="mu" style="display:block;font-weight:700;margin-bottom:3px">القيمة</label><input class="fld" id="gs-pval" type="number" min="0" value="60" placeholder="مثلاً 60" style="margin:0;direction:ltr"></div>'
+    +'</div>'):('<div class="mu" style="margin-top:8px;padding:8px 10px;background:var(--s2);border-radius:9px;text-align:center">تُحفظ الجلسة بحالة <b>بانتظار اعتماد المدير</b> لتحديد السعر وحصة الأستاذ</div>'))
     +'<input class="fld" id="gs-note" placeholder="ملاحظة (اختياري)" style="margin:8px 0 10px">'
     +'<button class="pill f btn-full" onclick="submitGuestSession()">حفظ / بدء جلسة الضيف</button>'
     +'<button class="back" onclick="closeSheet()">إلغاء</button>');
@@ -1790,20 +1797,24 @@ function submitGuestSession(){
   var tid=isAdm?(($('#gs-tid')&&$('#gs-tid').value)||st.currentTeacherId):st.currentTeacherId;
   var tr=getTeacher(tid);
   if(!tr){toast('اختر أستاذاً صحيحاً');return}
+  var pMode=isAdm?(($('#gs-pmode')&&$('#gs-pmode').value)||'نسبة %'):'افتراضي';
+  var pVal=isAdm?Math.max(0,Number(($('#gs-pval')&&$('#gs-pval').value)||0)):0;
+  var customStuRule=(isAdm&&pMode!=='افتراضي')?{teacherPayMode:pMode,teacherPayValue:pVal}:null;
   var rawNote=(($('#gs-note')&&$('#gs-note').value)||'').trim();
-  var notes='[طالب مؤقت]'+(rawNote?' '+rawNote:'');
+  var notes='[طالب مؤقت]'+(!isAdm&&price>0?' [مقترح: '+price+']':'')+(rawNote?' '+rawNote:'');
   var guestId=genUid('GUEST');
   var mode=window._guestMode||'live';
   if(mode==='live'){
     var now=new Date();
     var log={
       logId:genUid('LOG'),date:fmtDate(now),studentId:guestId,studentName:name,isGuest:true,customPrice:price,
+      useCustomPrice:true,customTeacherPay:(pMode!=='افتراضي'),teacherPayMode:pMode,teacherPayValue:pVal,
       teacherId:tr.id,teacherName:tr.name,sessionType:sub,
       checkInTs:now.getTime(),checkOutTs:null,checkInStr:fmtTime(now),checkOutStr:'',
       hours:0,groupSize:1,alarmMinutes:0,alarmAtTs:null,status:'active',notes:notes,_unsynced:true
     };
     st.logs.unshift(log);saveState();closeSheet();go(0);
-    pushToSheet({action:'sync_log',logId:log.logId,date:log.date,studentId:guestId,studentName:name,isGuest:true,customPrice:price,teacher:tr.name,teacherName:tr.name,sessionType:sub,checkIn:log.checkInStr,checkOut:'',groupSize:1,status:'نشط',notes:notes});
+    pushToSheet({action:'sync_log',logId:log.logId,date:log.date,studentId:guestId,studentName:name,isGuest:true,customPrice:price,useCustomPrice:true,customTeacherPay:(pMode!=='افتراضي'),teacherPayMode:pMode,teacherPayValue:pVal,teacher:tr.name,teacherName:tr.name,sessionType:sub,checkIn:log.checkInStr,checkOut:'',groupSize:1,status:'نشط',notes:notes});
     toast('بدأ المؤقت للضيف '+name+' ('+fmtNum(price)+' ل.س)');
   }else{
     var dateStr=($('#gs-date')&&$('#gs-date').value)||fmtDate(new Date());
@@ -1812,17 +1823,18 @@ function submitGuestSession(){
     var endStr=calcMissedEndStr(startStr,hrs);
     var dt=new Date(dateStr+'T'+startStr+':00');
     var startTs=isNaN(dt.getTime())?Date.now():dt.getTime();
-    var tc=calcTeacherPay(price,hrs,null,tr,sub);
+    var stStatus=isAdm?'completed':'pending';
+    var tc=isAdm?calcTeacherPay(price,hrs,customStuRule,tr,sub):{pay:0,rate:0,mode:'افتراضي',value:0};
     var log={
       logId:genUid('LOG'),date:dateStr,studentId:guestId,studentName:name,isGuest:true,customPrice:price,
-      teacherId:tr.id,teacherName:tr.name,sessionType:sub,
+      useCustomPrice:true,customTeacherPay:(isAdm&&pMode!=='افتراضي'),teacherId:tr.id,teacherName:tr.name,sessionType:sub,
       checkInTs:startTs,checkOutTs:startTs+Math.round(hrs*3600000),checkInStr:startStr,checkOutStr:endStr,
-      hours:hrs,groupSize:1,alarmMinutes:0,alarmAtTs:null,status:'completed',notes:notes,
-      studentCharge:price,teacherPay:tc.pay,teacherPayMode:tc.mode,teacherPayValue:tc.value,_unsynced:true
+      hours:hrs,groupSize:1,alarmMinutes:0,alarmAtTs:null,status:stStatus,notes:notes,
+      studentCharge:isAdm?price:0,teacherPay:isAdm?tc.pay:0,teacherPayMode:tc.mode,teacherPayValue:tc.value,_unsynced:true
     };
     st.logs.unshift(log);saveState();closeSheet();render();
-    pushToSheet({action:'checkout',logId:log.logId,date:dateStr,studentId:guestId,studentName:name,isGuest:true,customPrice:price,teacher:tr.name,teacherName:tr.name,sessionType:sub,checkIn:startStr,checkOut:endStr,hours:hrs,groupSize:1,status:'مكتمل',studentCharge:price,teacherPay:tc.pay,teacherRate:tc.rate,notes:notes});
-    toast('تم تسجيل جلسة الضيف '+name+' ('+fmtNum(price)+' ل.س)');
+    pushToSheet({action:'checkout',logId:log.logId,date:dateStr,studentId:guestId,studentName:name,isGuest:true,customPrice:price,useCustomPrice:true,customTeacherPay:(isAdm&&pMode!=='افتراضي'),teacherPayMode:isAdm?pMode:'',teacherPayValue:isAdm?pVal:0,teacher:tr.name,teacherName:tr.name,sessionType:sub,checkIn:startStr,checkOut:endStr,hours:hrs,groupSize:1,status:isAdm?'مكتمل':'بانتظار الاعتماد',notes:notes});
+    toast(isAdm?('تم تسجيل الضيف '+name+' ('+fmtNum(price)+' • أجر الأستاذ: '+fmtNum(tc.pay)+')'):('تم إرسال جلسة '+name+' بانتظار اعتماد المدير ✓'));
   }
 }
 
@@ -1854,8 +1866,13 @@ function openGroupSessionSheet(){
     +'<div><label class="mu" style="display:block;font-weight:700;margin-bottom:2px">البداية</label><input class="fld" id="gp-start" type="time" value="17:00" style="margin:0;direction:ltr;padding:7px"></div>'
     +'<div><label class="mu" style="display:block;font-weight:700;margin-bottom:2px">المدة (س)</label><input class="fld" id="gp-hrs" type="number" step="0.25" min="0.25" max="12" value="1.5" style="margin:0;direction:ltr;padding:7px"></div>'
     +'</div>'
+    +(isAdm?('<div style="display:grid;grid-template-columns:1.2fr 0.8fr;gap:8px;margin-top:8px">'
+    +'<div><label class="mu" style="display:block;font-weight:700;margin-bottom:3px">حصة الأستاذ (لكل طالب)</label><select class="fld" id="gp-pmode" onchange="updateGroupSummary()" style="margin:0"><option value="نسبة %">نسبة من المبلغ %</option><option value="مبلغ مقطوع">مبلغ ثابت لكل طالب (ل.س)</option><option value="سعر ساعة مخصص">سعر ساعة مخصص</option><option value="افتراضي">افتراضي الأستاذ</option></select></div>'
+    +'<div><label class="mu" style="display:block;font-weight:700;margin-bottom:3px">القيمة</label><input class="fld" id="gp-pval" type="number" min="0" value="60" oninput="updateGroupSummary()" placeholder="مثلاً 60" style="margin:0;direction:ltr"></div>'
+    +'</div>'):('<div class="mu" style="margin-top:8px;padding:8px 10px;background:var(--s2);border-radius:9px;text-align:center">تُرسل الجلسة الجماعية بحالة <b>بانتظار اعتماد المدير</b> لتحديد السعر وحصة الأستاذ</div>'))
     +'<div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 4px"><b style="font-size:13px">الطلاب المشاركون</b><button type="button" class="pill sv sm" onclick="addGroupMemberRow()">+ إضافة طالب</button></div>'
-    +'<div id="gp-rows" style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;margin-bottom:10px"></div>'
+    +'<div id="gp-rows" style="display:flex;flex-direction:column;gap:6px;max-height:210px;overflow-y:auto;margin-bottom:8px"></div>'
+    +'<div id="gp-sum" class="mu" style="margin:0 0 10px;padding:8px 10px;background:var(--s2);border-radius:9px;text-align:center;font-weight:700;color:var(--ac2)"></div>'
     +'<button class="pill f btn-full" onclick="submitGroupSession()">حفظ الجلسة الجماعية</button>'
     +'<button class="back" onclick="closeSheet()">إلغاء</button>');
   addGroupMemberRow();
@@ -1869,9 +1886,28 @@ function addGroupMemberRow(){
   row.style.cssText='display:grid;grid-template-columns:1.1fr 1fr 0.75fr auto;gap:4px;align-items:center';
   row.innerHTML='<select class="fld gp-sid" style="margin:0;padding:6px;font-size:12px" onchange="var inp=this.parentNode.querySelector(\'.gp-gname\');inp.style.display=this.value?\'none\':\'block\'">'+(window._gpStuOpts||'')+'</select>'
     +'<input class="fld gp-gname" placeholder="اسم الضيف" style="margin:0;padding:6px;font-size:12px">'
-    +'<input class="fld gp-price" type="number" min="0" value="'+esc(defP)+'" placeholder="المبلغ" style="margin:0;padding:6px;font-size:12px;direction:ltr">'
-    +'<button type="button" class="pill sv sm" style="padding:6px 8px" onclick="this.parentNode.remove()">×</button>';
+    +'<input class="fld gp-price" type="number" min="0" value="'+esc(defP)+'" oninput="updateGroupSummary()" placeholder="المبلغ" style="margin:0;padding:6px;font-size:12px;direction:ltr">'
+    +'<button type="button" class="pill sv sm" style="padding:6px 8px" onclick="this.parentNode.remove();updateGroupSummary()">×</button>';
   box.appendChild(row);
+  updateGroupSummary();
+}
+
+function updateGroupSummary(){
+  var box=document.getElementById('gp-sum');if(!box)return;
+  var pMode=($('#gp-pmode')&&$('#gp-pmode').value)||'نسبة %';
+  var pVal=Math.max(0,Number(($('#gp-pval')&&$('#gp-pval').value)||0));
+  var hrs=Math.max(0.25,Number(($('#gp-hrs')&&$('#gp-hrs').value)||1.5));
+  var rows=document.querySelectorAll('#gp-rows .gp-row');
+  var tot=0,tTot=0,cnt=0;
+  var tr=getTeacher(st.currentTeacherId);
+  var sub=($('#gp-sub')&&$('#gp-sub').value)||'متابعة';
+  var fakeRule=(pMode!=='افتراضي')?{teacherPayMode:pMode,teacherPayValue:pVal}:null;
+  rows.forEach(function(r){
+    var pr=Math.max(0,Math.round(Number((r.querySelector('.gp-price')||{}).value||0)));
+    cnt++;tot+=pr;
+    tTot+=calcTeacherPay(pr,hrs,fakeRule,tr,sub).pay;
+  });
+  box.textContent=st.adminUnlocked?('العدد: '+cnt+' • إجمالي الطلاب: '+fmtNum(tot)+' ل.س • أجر الأستاذ: '+fmtNum(tTot)+' ل.س'):('العدد: '+cnt+' • إجمالي الطلاب (مقترح): '+fmtNum(tot)+' ل.س');
 }
 function submitGroupSession(){
   var isAdm=!!st.adminUnlocked;
@@ -1902,27 +1938,113 @@ function submitGroupSession(){
   var grpTag=genUid('GRP');
   var grpCount=members.length;
   var totalSum=0;
+  var gpPMode=isAdm?(($('#gp-pmode')&&$('#gp-pmode').value)||'نسبة %'):'افتراضي';
+  var gpPVal=isAdm?Math.max(0,Number(($('#gp-pval')&&$('#gp-pval').value)||0)):0;
+  var gpCustomRule=(isAdm&&gpPMode!=='افتراضي')?{teacherPayMode:gpPMode,teacherPayValue:gpPVal}:null;
+  var totalTPay=0;
+  var gpStatus=isAdm?'completed':'pending';
   members.forEach(function(m){
-    var notes='[مجموعة: '+grpTag+' | '+grpCount+' طلاب]'+(m.isGuest?' [ضيف]':'');
-    var tc=calcTeacherPay(m.price,hrs,m.stu,tr,sub);
+    var notes='[مجموعة: '+grpTag+' | '+grpCount+' طلاب]'+(m.isGuest?' [ضيف]':'')+(!isAdm&&m.price>0?' [مقترح: '+m.price+']':'');
+    var tc=isAdm?calcTeacherPay(m.price,hrs,gpCustomRule||m.stu,tr,sub):{pay:0,rate:0,mode:'افتراضي',value:0};
+    totalTPay+=tc.pay;
     var log={
       logId:genUid('LOG'),date:dateStr,studentId:m.id,studentName:m.name,isGuest:m.isGuest,customPrice:m.price,
-      useCustomPrice:true,teacherId:tr.id,teacherName:tr.name,sessionType:sub,
+      useCustomPrice:true,customTeacherPay:(isAdm&&gpPMode!=='افتراضي'),teacherId:tr.id,teacherName:tr.name,sessionType:sub,
       checkInTs:startTs,checkOutTs:startTs+Math.round(hrs*3600000),checkInStr:startStr,checkOutStr:endStr,
-      hours:hrs,groupSize:grpCount,alarmMinutes:0,alarmAtTs:null,status:'completed',notes:notes,
-      studentCharge:m.price,teacherPay:tc.pay,teacherPayMode:tc.mode,teacherPayValue:tc.value,_unsynced:true
+      hours:hrs,groupSize:grpCount,alarmMinutes:0,alarmAtTs:null,status:gpStatus,notes:notes,
+      studentCharge:isAdm?m.price:0,teacherPay:isAdm?tc.pay:0,teacherPayMode:tc.mode,teacherPayValue:tc.value,_unsynced:true
     };
     totalSum+=m.price;
     st.logs.unshift(log);
     pushToSheet({
       action:'checkout',logId:log.logId,date:dateStr,studentId:m.id,studentName:m.name,
       isGuest:m.isGuest,customPrice:m.price,useCustomPrice:true,
+      customTeacherPay:(isAdm&&gpPMode!=='افتراضي'),teacherPayMode:isAdm?gpPMode:'',teacherPayValue:isAdm?gpPVal:0,
       teacher:tr.name,teacherName:tr.name,sessionType:sub,checkIn:startStr,checkOut:endStr,
-      hours:hrs,groupSize:grpCount,status:'مكتمل',studentCharge:m.price,teacherPay:tc.pay,teacherRate:tc.rate,notes:notes
+      hours:hrs,groupSize:grpCount,status:isAdm?'مكتمل':'بانتظار الاعتماد',notes:notes
     });
   });
   saveState();closeSheet();render();
-  toast('تم تسجيل المجموعة ('+grpCount+' طلاب • المجموع '+fmtNum(totalSum)+' ل.س) ✓');
+  toast(isAdm?('تم تسجيل المجموعة ('+grpCount+' طلاب • المجموع '+fmtNum(totalSum)+' • أجر الأستاذ '+fmtNum(totalTPay)+' ل.س) ✓'):('تم إرسال المجموعة ('+grpCount+' طلاب) بانتظار اعتماد المدير ✓'));
+}
+
+
+// === Admin Approval Queue for Guest / Group Sessions ===
+function extractSuggestedPrice(l){
+  if(Number(l.customPrice||0)>0)return Math.round(Number(l.customPrice));
+  var m=/مقترح:\s*([\d.]+)/.exec(String(l.notes||''));
+  return m?Math.round(Number(m[1])):0;
+}
+function renderPendingApprovalsCard(){
+  var pend=(st.logs||[]).filter(function(l){return l.status==='pending'||String(l.status||'').indexOf('اعتماد')!==-1});
+  if(!pend.length)return '';
+  var rows=pend.map(function(l){
+    var s=findStudent(l.studentId);
+    var sug=extractSuggestedPrice(l);
+    return '<div class="srow" style="padding:10px 0">'
+      +'<span><strong>'+esc(s?s.name:(l.studentName||l.studentId))+'</strong>'
+      +'<span class="mu">'+esc(l.teacherName||'')+' • '+esc(l.sessionType)+' • '+esc(l.date)+' • '+Number(l.hours||0)+' س'+(sug>0?' • مقترح: '+fmtNum(sug)+' ل.س':'')+'</span></span>'
+      +'<button type="button" class="pill f sm" data-lid="'+esc(l.logId)+'" onclick="openApproveLogSheet(this.dataset.lid)">اعتماد التسعير</button>'
+      +'</div>';
+  }).join('');
+  return '<div class="card" style="margin-bottom:12px;border:1.5px solid var(--ac)">'
+    +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">'
+    +'<h3 style="margin:0;color:var(--ac)">جلسات بانتظار الاعتماد</h3>'
+    +'<span class="badge dark">'+pend.length+'</span></div>'
+    +rows+'</div>';
+}
+function openApproveLogSheet(logId){
+  if(!st.adminUnlocked){toast('هذه الصلاحية للمدير فقط');return}
+  var l=(st.logs||[]).find(function(x){return x.logId==logId});
+  if(!l){toast('الجلسة غير موجودة');return}
+  var s=findStudent(l.studentId);
+  var sug=extractSuggestedPrice(l);
+  openSheet('<b>اعتماد تسعير جلسة</b>'
+    +'<span class="mu"><b>'+esc(s?s.name:(l.studentName||l.studentId))+'</b> • الأستاذ: '+esc(l.teacherName||'')+' • '+esc(l.sessionType)+' • '+Number(l.hours||0)+' س</span>'
+    +'<label class="mu" style="display:block;font-weight:700;margin:10px 0 3px">المبلغ النهائي على الطالب (ل.س)</label>'
+    +'<input class="fld" id="ap-price" type="number" min="0" value="'+esc(String(sug))+'" data-lid="'+esc(l.logId)+'" oninput="updateApprovePreview(this.dataset.lid)" style="margin:0;direction:ltr">'
+    +'<div style="display:grid;grid-template-columns:1.2fr 0.8fr;gap:8px;margin-top:8px">'
+    +'<div><label class="mu" style="display:block;font-weight:700;margin-bottom:3px">حصة الأستاذ</label><select class="fld" id="ap-pmode" data-lid="'+esc(l.logId)+'" onchange="updateApprovePreview(this.dataset.lid)" style="margin:0"><option value="نسبة %">نسبة من المبلغ %</option><option value="مبلغ مقطوع">مبلغ ثابت (ل.س)</option><option value="سعر ساعة مخصص">سعر ساعة مخصص</option><option value="افتراضي">افتراضي الأستاذ</option></select></div>'
+    +'<div><label class="mu" style="display:block;font-weight:700;margin-bottom:3px">القيمة</label><input class="fld" id="ap-pval" type="number" min="0" value="60" data-lid="'+esc(l.logId)+'" oninput="updateApprovePreview(this.dataset.lid)" style="margin:0;direction:ltr"></div>'
+    +'</div>'
+    +'<div id="ap-prev" class="mu" style="margin:10px 0;padding:8px 10px;background:var(--s2);border-radius:9px;text-align:center;font-weight:700;color:var(--ac2)"></div>'
+    +'<button class="pill f btn-full" data-lid="'+esc(l.logId)+'" onclick="submitApproveLog(this.dataset.lid)">اعتماد وتثبيت الجلسة</button>'
+    +'<button class="back" onclick="closeSheet()">إلغاء</button>');
+  updateApprovePreview(l.logId);
+}
+function updateApprovePreview(logId){
+  var box=document.getElementById('ap-prev');if(!box)return;
+  var l=(st.logs||[]).find(function(x){return x.logId==logId});if(!l)return;
+  var price=Math.max(0,Math.round(Number(($('#ap-price')&&$('#ap-price').value)||0)));
+  var pMode=($('#ap-pmode')&&$('#ap-pmode').value)||'نسبة %';
+  var pVal=Math.max(0,Number(($('#ap-pval')&&$('#ap-pval').value)||0));
+  var hrs=Number(l.hours||0);
+  var tr=getTeacher(l.teacherId);
+  var fakeRule=(pMode!=='افتراضي')?{teacherPayMode:pMode,teacherPayValue:pVal}:null;
+  var tc=calcTeacherPay(price,hrs,fakeRule,tr,l.sessionType);
+  var op=Number((st.cfg&&st.cfg.ownerPct)||40);
+  var ownerS=Math.round(price*(op/100));
+  box.textContent='أجر الأستاذ: '+fmtNum(tc.pay)+' ل.س • حصة المعهد ('+op+'%): '+fmtNum(ownerS)+' ل.س';
+}
+function submitApproveLog(logId){
+  var l=(st.logs||[]).find(function(x){return x.logId==logId});if(!l)return;
+  var price=Math.max(0,Math.round(Number(($('#ap-price')&&$('#ap-price').value)||0)));
+  var pMode=($('#ap-pmode')&&$('#ap-pmode').value)||'نسبة %';
+  var pVal=Math.max(0,Number(($('#ap-pval')&&$('#ap-pval').value)||0));
+  pushToSheet({action:'approve_log',logId:logId,customPrice:price,hours:l.hours,teacherPayMode:pMode,teacherPayValue:pVal}).then(function(r){
+    if(r&&r.status==='ok'){
+      l.status='completed';
+      l.studentCharge=Number(r.studentCharge||price);
+      l.teacherPay=Number(r.teacherPay||0);
+      l.teacherPayMode=r.teacherPayMode||pMode;
+      l.teacherPayValue=Number(r.teacherPayValue||pVal);
+      if((l.notes||'').indexOf('معتمد')===-1)l.notes=(l.notes?l.notes+' | ':'')+'[معتمد: المدير]';
+      saveState();closeSheet();render();
+      toast('تم اعتماد الجلسة ✓ — أجر الأستاذ: '+fmtNum(l.teacherPay)+' ل.س');
+    }else{
+      toast((r&&r.message)||'تعذّر اعتماد الجلسة — تحقق من الاتصال');
+    }
+  });
 }
 
 function viewAdmin(){
@@ -1938,6 +2060,7 @@ function viewAdmin(){
     +'<button class="'+(st.admTab=='tr'?'on':'')+'" data-atab="tr" onclick="setAdmTab(this.dataset.atab)">الأساتذة</button>'
     +'<button class="'+(st.admTab=='aud'?'on':'')+'" data-atab="aud" onclick="setAdmTab(this.dataset.atab)">التدقيق</button>'
     +'</div>'
+    +renderPendingApprovalsCard()
     +(st.admTab=='fin'?admFin():st.admTab=='pay'?admPay():st.admTab=='tr'?admTeachers():admAudit());
 }
 function admFin(){
