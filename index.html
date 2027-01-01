@@ -948,7 +948,7 @@ function buildNav(){
       +'</div>';
   }
 }
-function go(i){
+function go(i,skipPush){if(!skipPush&&i!==st.tab&&i!==0)_pushBackEntry('tab-'+i);
   if(st.tab==2&&i!=2)stopCamera();
   st.tab=i;saveState();buildNav();render();
   if(i==2)startCamera();
@@ -1277,23 +1277,49 @@ function updateTimers(){
 }
 setInterval(function(){if(st.currentTeacherId)updateTimers()},1000);
 
-// === Mobile Back Button Handler (no accidental app exit!) ===
-(function(){
-  var _lastBackTs=0;
-  try{if(history.state===null)history.replaceState({hy:'home'},'');history.pushState({hy:'app'},'');}catch(e){}
-  window.addEventListener('popstate',function(){
-    var stmt=document.getElementById('stmt-ovl');
-    if(stmt){try{closeStatement();}catch(e){stmt.remove();}try{history.pushState({hy:'app'},'');}catch(e){}return;}
-    var sh=document.getElementById('sheet');
-    if(sh&&sh.classList.contains('on')){try{closeSheet();}catch(e){}try{history.pushState({hy:'app'},'');}catch(e){}return;}
-    if(st&&st.currentTeacherId&&st.tab!==0){go(0);try{history.pushState({hy:'app'},'');}catch(e){}return;}
-    var now=Date.now();
-    if(now-_lastBackTs<2200){return;}
-    _lastBackTs=now;
-    toast('اضغط رجوع مرة أخرى للخروج من التطبيق');
-    try{history.pushState({hy:'app'},'');}catch(e){}
-  });
-})();
+// === Mobile Back Button Handler (Chrome/PWA user-activation-aware + strict priority) ===
+var _lastBackTs=0,_backReady=false;
+function _pushBackEntry(tagName){
+  try{history.pushState({hy:tagName||'app',ts:Date.now()},'');}catch(e){}
+}
+function _armBackGuard(){
+  if(_backReady)return;
+  _backReady=true;
+  try{history.replaceState({hy:'root'},'');}catch(e){}
+  _pushBackEntry('app');
+}
+window.addEventListener('pointerdown',_armBackGuard,{once:true,passive:true});
+window.addEventListener('click',_armBackGuard,{once:true,passive:true});
+window.addEventListener('popstate',function(){
+  // 1) Statement overlay has highest priority
+  var stmt=document.getElementById('stmt-ovl');
+  if(stmt){
+    try{closeStatement();}catch(e){stmt.remove();}
+    _pushBackEntry('app');
+    return;
+  }
+  // 2) Any open bottom sheet / modal (actual DOM id is #sh!)
+  var sh=document.getElementById('sh');
+  if(sh){
+    try{closeSheet();}catch(e){sh.remove();}
+    _pushBackEntry('app');
+    return;
+  }
+  // 3) Any non-home tab returns to Home first
+  if(st&&st.currentTeacherId&&st.tab!==0){
+    go(0,true);
+    _pushBackEntry('home');
+    return;
+  }
+  // 4) On Home: require double-back within 2.2s to exit app
+  var now=Date.now();
+  if(now-_lastBackTs<2200){
+    return; // second press -> allow browser/PWA to exit
+  }
+  _lastBackTs=now;
+  toast('اضغط رجوع مرة أخرى للخروج من التطبيق');
+  _pushBackEntry('home');
+});
 
 setInterval(function(){
   if(st.currentTeacherId&&!document.hidden&&(getTok()||st.sessionToken)){
@@ -2602,7 +2628,7 @@ function logout(){
 }
 
 // === Sheet Modal Helpers ===
-function openSheet(html){closeSheet();var d=document.createElement('div');d.className='sheet';d.id='sh';d.innerHTML='<div>'+html+'</div>';d.onclick=function(e){if(e.target==d)closeSheet()};$('#app').appendChild(d)}
+function openSheet(html){closeSheet();_pushBackEntry('sheet');var d=document.createElement('div');d.className='sheet';d.id='sh';d.innerHTML='<div>'+html+'</div>';d.onclick=function(e){if(e.target==d)closeSheet()};$('#app').appendChild(d)}
 function closeSheet(){var s=$('#sh');if(s)s.remove()}
 
 
