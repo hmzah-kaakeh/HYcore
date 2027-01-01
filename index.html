@@ -1121,6 +1121,8 @@ function viewHome(){
       +'<div><div class="tg">'+tag()+'</div><div class="mu" style="margin-top:4px">أهلاً '+esc(tr?tr.name:'')+' — جاهزين للجلسات</div></div>'
       +'<div class="dk-quick">'
       +'<button class="pill f" onclick="go(2)">+ مسح QR / بدء جلسة</button>'
+      +'<button class="pill sv" onclick="openGuestSessionSheet()">+ طالب مؤقت</button>'
+      +'<button class="pill sv" onclick="openGroupSessionSheet()">+ جلسة جماعية</button>'
       +'<button class="pill sv" onclick="openMissedSessionSheet()">+ جلسة فائتة</button>'
       +'<button class="pill sv" onclick="pullFromSheet(true)">تحديث</button>'
       +'</div></div>'
@@ -1135,7 +1137,7 @@ function viewHome(){
         var s=findStudent(l.studentId);
         return '<div class="fr">'
           +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">'
-          +'<div><strong style="font-size:15px">'+esc(s?s.name:l.studentId)+'</strong><div class="mu">'+(l.teacherName||((getTeacher(l.teacherId)||{}).name)?'<strong>'+esc(l.teacherName||((getTeacher(l.teacherId)||{}).name))+'</strong> • ':'')+esc(l.sessionType)+' • دخول '+esc(l.checkInStr)+(l.groupSize>1?' • '+l.groupSize+' طلاب':'')+'</div></div>'
+          +'<div><strong style="font-size:15px">'+esc(s?s.name:(l.studentName||l.studentId))+(l.isPaused?' <span class="badge" style="background:#FEF3C7;color:#92400E">موقوف مؤقتاً</span>':'')+'</strong><div class="mu">'+(l.teacherName||((getTeacher(l.teacherId)||{}).name)?'<strong>'+esc(l.teacherName||((getTeacher(l.teacherId)||{}).name))+'</strong> • ':'')+esc(l.sessionType)+' • دخول '+esc(l.checkInStr)+(l.groupSize>1?' • '+l.groupSize+' طلاب':'')+'</div></div>'
           +'<span class="badge">'+esc(l.logId)+'</span>'
           +'</div>'
           +'<div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:10px">'
@@ -1145,6 +1147,7 @@ function viewHome(){
           +'<div class="trk"><i data-pg="'+esc(l.logId)+'"></i></div>'
           +'<div class="row2" style="margin-top:12px">'
           +'<button class="pill f" data-lid="'+esc(l.logId)+'" onclick="checkoutSession(this.dataset.lid)">إنهاء وخروج</button>'
+          +'<button class="pill sv" data-lid="'+esc(l.logId)+'" onclick="togglePauseSession(this.dataset.lid)">'+(l.isPaused?'▶ استئناف':'⏸ إيقاف مؤقت')+'</button>'
           +'<button class="pill sv" data-lid="'+esc(l.logId)+'" onclick="triggerSessionAlarm(this.dataset.lid)">منبّه الموبايل</button>'
           +'<button class="pill sv" data-ts="'+(l.alarmAtTs||Date.now()+3600000)+'" data-sname="'+esc(s?s.name:'')+'" data-stype="'+esc(l.sessionType)+'" onclick="openNativeAlarm(Number(this.dataset.ts),this.dataset.sname,this.dataset.stype)">منبّه الساعة</button>'
           +'</div></div>';
@@ -1158,7 +1161,7 @@ function viewHome(){
       h+='<h3 style="margin-top:12px">آخر جلساتك المكتملة</h3><div class="card">';
       h+=myRecent.map(function(l){
         var s=findStudent(l.studentId);
-        return '<div class="srow" style="padding:10px 0"><span><strong>'+esc(s?s.name:l.studentId)+'</strong><span class="mu">'+esc(l.sessionType)+' • '+esc(l.date)+'</span></span><span class="badge">'+l.hours+' س</span></div>';
+        return '<div class="srow" style="padding:10px 0"><span><strong>'+esc(s?s.name:(l.studentName||l.studentId))+'</strong><span class="mu">'+esc(l.sessionType)+' • '+esc(l.date)+'</span></span><span class="badge">'+l.hours+' س</span></div>';
       }).join('')+'</div>';
     }
     return h;
@@ -1171,7 +1174,10 @@ function viewHome(){
     +'<div><div class="tg">'+tag()+'</div><div class="mu" style="margin-top:4px">لوحة القيادة المباشرة — صلاحية المدير مفعّلة</div></div>'
     +'<div class="dk-quick">'
     +'<button class="pill f" onclick="go(2)">+ مسح QR / جلسة جديدة</button>'
-    +'<button class="pill sv" onclick="go(3)">إدارة الدفعات والإعدادات</button>'
+    +'<button class="pill sv" onclick="openGuestSessionSheet()">+ طالب مؤقت</button>'
+    +'<button class="pill sv" onclick="openGroupSessionSheet()">+ جلسة جماعية</button>'
+    +'<button class="pill sv" onclick="openMissedSessionSheet()">+ جلسة فائتة</button>'
+    +'<button class="pill sv" onclick="go(3)">الإدارة</button>'
     +'<button class="pill sv" onclick="pullFromSheet(true)">تحديث الآن</button>'
     +'</div></div>'
 
@@ -1188,7 +1194,7 @@ function viewHome(){
       var s=findStudent(l.studentId);
       return '<div class="fr">'
         +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">'
-        +'<div><strong style="font-size:15px">'+esc(s?s.name:l.studentId)+'</strong><div class="mu">'+(l.teacherName||((getTeacher(l.teacherId)||{}).name)?'<strong>'+esc(l.teacherName||((getTeacher(l.teacherId)||{}).name))+'</strong> • ':'')+esc(l.sessionType)+' • دخول '+esc(l.checkInStr)+(l.groupSize>1?' • '+l.groupSize+' طلاب':'')+'</div></div>'
+        +'<div><strong style="font-size:15px">'+esc(s?s.name:(l.studentName||l.studentId))+(l.isPaused?' <span class="badge" style="background:#FEF3C7;color:#92400E">موقوف مؤقتاً</span>':'')+'</strong><div class="mu">'+(l.teacherName||((getTeacher(l.teacherId)||{}).name)?'<strong>'+esc(l.teacherName||((getTeacher(l.teacherId)||{}).name))+'</strong> • ':'')+esc(l.sessionType)+' • دخول '+esc(l.checkInStr)+(l.groupSize>1?' • '+l.groupSize+' طلاب':'')+'</div></div>'
         +'<span class="badge">'+esc(l.logId)+'</span>'
         +'</div>'
         +'<div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:10px">'
@@ -1198,7 +1204,8 @@ function viewHome(){
         +'<div class="trk"><i data-pg="'+esc(l.logId)+'"></i></div>'
         +'<div class="row2" style="margin-top:12px">'
         +'<button class="pill f" data-lid="'+esc(l.logId)+'" onclick="checkoutSession(this.dataset.lid)">إنهاء وخروج</button>'
-        +'<button class="pill sv" data-ts="'+(l.alarmAtTs||Date.now()+3600000)+'" data-sname="'+esc(s?s.name:'')+'" data-stype="'+esc(l.sessionType)+'" onclick="openNativeAlarm(Number(this.dataset.ts),this.dataset.sname,this.dataset.stype)">منبّه الساعة</button>'
+        +'<button class="pill sv" data-lid="'+esc(l.logId)+'" onclick="togglePauseSession(this.dataset.lid)">'+(l.isPaused?'▶ استئناف':'⏸ إيقاف مؤقت')+'</button>'
+        +'<button class="pill sv" data-ts="'+(l.alarmAtTs||Date.now()+3600000)+'" data-sname="'+esc(s?s.name:(l.studentName||l.studentId))+'" data-stype="'+esc(l.sessionType)+'" onclick="openNativeAlarm(Number(this.dataset.ts),this.dataset.sname,this.dataset.stype)">منبّه الساعة</button>'
         +'</div></div>';
     }).join('')+'</div>';
   }else{
@@ -1229,9 +1236,10 @@ function updateTimers(){
     var el=document.querySelector('[data-tm="'+l.logId+'"]');
     var bhEl=document.querySelector('[data-bh="'+l.logId+'"]');
     var pgEl=document.querySelector('[data-pg="'+l.logId+'"]');
-    var elapsed=now-l.checkInTs;
-    if(el)el.textContent=fmtHMS(elapsed);
-    if(bhEl)bhEl.textContent='محتسب: '+calcBilledHours(elapsed/60000)+' س';
+    var pMs=(Number(l.pausedMs||0))+(l.isPaused&&l.pauseStartTs?(now-l.pauseStartTs):0);
+    var elapsed=Math.max(0,(now-l.checkInTs)-pMs);
+    if(el)el.textContent=fmtHMS(elapsed)+(l.isPaused?' ⏸':'');
+    if(bhEl)bhEl.textContent='محتسب: '+calcBilledHours(elapsed/60000)+' س'+(pMs>=60000?' (توقف '+Math.round(pMs/60000)+'د)':'');
     if(pgEl&&l.alarmMinutes>0)pgEl.style.width=Math.min(100,Math.round((elapsed/(l.alarmMinutes*60000))*100))+'%';
   });
   var clk=$('#dk-clock');
@@ -1562,25 +1570,33 @@ function startSession(sid,sessionType){
 function checkoutSession(logId){
   var log=st.logs.find(function(l){return l.logId==logId});if(!log||log.status=='completed')return;
   var s=findStudent(log.studentId),tr=getTeacher(log.teacherId)||getTeacher(st.currentTeacherId);
-  var now=new Date(),mins=Math.max(1,(now.getTime()-log.checkInTs)/60000);
+  var now=new Date();
+  if(log.isPaused&&log.pauseStartTs){log.pausedMs=Number(log.pausedMs||0)+(now.getTime()-log.pauseStartTs);log.isPaused=false;log.pauseStartTs=null;}
+  var totalPausedMs=Math.max(0,Number(log.pausedMs||0));
+  var pausedMinutes=Math.round(totalPausedMs/60000);
+  var mins=Math.max(1,((now.getTime()-log.checkInTs)-totalPausedMs)/60000);
   log.checkOutTs=now.getTime();log.checkOutStr=fmtTime(now);
-  log.hours=calcBilledHours(mins);log.status='completed';log._unsynced=true;st.activeStudentIds=(st.activeStudentIds||[]).filter(function(x){return x!==log.studentId});
+  log.hours=calcBilledHours(mins);log.pausedMinutes=pausedMinutes;
+  if(pausedMinutes>0){log.notes=((log.notes||'').indexOf('توقف:')===-1?((log.notes?log.notes+' | ':'')+'[توقف: '+pausedMinutes+' د]'):log.notes);}
+  log.status='completed';log._unsynced=true;st.activeStudentIds=(st.activeStudentIds||[]).filter(function(x){return x!==log.studentId});
   cancelSwAlarm(log.logId);saveState();
-  var chg=s?calcCharge(s,log):0;
-  var f=log.sessionType=='متابعة';
-    var tc=calcTeacherPay(chg,log.hours,s,tr,log.sessionType);
+  var isG=!!log.isGuest||(String(log.studentId||'').indexOf('GUEST-')===0);
+  var chg=(isG&&Number(log.customPrice||0)>0)?Math.round(Number(log.customPrice)):(s?calcCharge(s,log):Math.round(Number(log.customPrice||0)));
+  var tc=calcTeacherPay(chg,log.hours,s,tr,log.sessionType);
   var tRate=tc.rate;
   var tPay=tc.pay;
   log.teacherPayMode=tc.mode;log.teacherPayValue=tc.value;
   log.studentCharge=chg;log.teacherPay=tPay;saveState();
   var sRate=log.hours>0?Math.round(chg/log.hours):0;
+  var dispName=s?s.name:(log.studentName||log.studentId);
   pushToSheet({
-    action:'checkout',logId:log.logId,date:log.date,studentId:log.studentId,studentName:s?s.name:log.studentId,
+    action:'checkout',logId:log.logId,date:log.date,studentId:log.studentId,studentName:dispName,
+    isGuest:isG,customPrice:isG?Number(log.customPrice||chg):0,pausedMinutes:pausedMinutes,notes:log.notes||'',
     teacher:tr?tr.name:'',teacherName:tr?tr.name:'',sessionType:log.sessionType,checkIn:log.checkInStr,
     checkOut:log.checkOutStr,hours:log.hours,groupSize:log.groupSize,status:'مكتمل',
     studentRate:sRate,studentCharge:chg,teacherRate:tRate,teacherPay:tPay
   });
-  toast('خروج '+(s?s.name:'')+' — المحتسب: '+log.hours+' س ('+fmtNum(chg)+' ل.س)');
+  toast('خروج '+dispName+' — المحتسب: '+log.hours+' س ('+fmtNum(chg)+' ل.س)'+(pausedMinutes>0?' • خُصم '+pausedMinutes+'د توقف':''));
   render();
 }
 
@@ -1699,6 +1715,216 @@ function submitMissedSession(){
     if(ok)toast('تم تسجيل الجلسة الفائتة وحسابها بالجدول ✓');
   });
 }
+
+// === Pause / Resume Active Session (prayer / break time) ===
+function togglePauseSession(logId){
+  var log=st.logs.find(function(l){return l.logId==logId});
+  if(!log||log.status!=='active')return;
+  var now=Date.now();
+  if(log.isPaused){
+    var added=log.pauseStartTs?(now-log.pauseStartTs):0;
+    log.pausedMs=Number(log.pausedMs||0)+Math.max(0,added);
+    log.isPaused=false;
+    log.pauseStartTs=null;
+    toast('تم استئناف المؤقت — إجمالي التوقف: '+Math.round(log.pausedMs/60000)+' دقيقة');
+  }else{
+    log.isPaused=true;
+    log.pauseStartTs=now;
+    toast('تم إيقاف المؤقت مؤقتاً (يُخصم تلقائياً عند الإنهاء)');
+  }
+  saveState();
+  render();
+}
+
+// === One-time Guest Student Session (no registration in الطلاب_والأسعار) ===
+function openGuestSessionSheet(){
+  var isAdm=!!st.adminUnlocked;
+  var today=fmtDate(new Date());
+  var subOpts=SUBJECTS.map(function(sub){return '<option value="'+esc(sub)+'">'+esc(sub)+'</option>';}).join('');
+  var trRow='';
+  if(isAdm){
+    var trOpts=(st.teachers||[]).map(function(t){
+      return '<option value="'+esc(t.id)+'"'+(t.id==st.currentTeacherId?' selected':'')+'>'+esc(t.name)+'</option>';
+    }).join('');
+    trRow='<label class="mu" style="display:block;font-weight:700;margin:6px 0 3px">الأستاذ</label><select class="fld" id="gs-tid" style="margin:0">'+trOpts+'</select>';
+  }
+  openSheet('<b>جلسة طالب مؤقت / ضيف</b>'
+    +'<span class="mu">لطالب غير مسجّل بالمعهد — يُسجّل مباشرة في سجل الحضور برمز <b style="direction:ltr">GUEST-</b> ويُقسّم السعر المخصّص تلقائياً بنفس المعادلة</span>'
+    +'<label class="mu" style="display:block;font-weight:700;margin:8px 0 3px">اسم الطالب المؤقت</label>'
+    +'<input class="fld" id="gs-name" placeholder="مثال: أحمد علي" style="margin:0">'
+    +trRow
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px">'
+    +'<div><label class="mu" style="display:block;font-weight:700;margin-bottom:3px">المادة</label><select class="fld" id="gs-sub" style="margin:0">'+subOpts+'</select></div>'
+    +'<div><label class="mu" style="display:block;font-weight:700;margin-bottom:3px">السعر الكلي (ل.س)</label><input class="fld" id="gs-price" type="number" min="0" placeholder="مثلاً 30000" style="margin:0;direction:ltr"></div>'
+    +'</div>'
+    +'<label class="mu" style="display:block;font-weight:700;margin:8px 0 4px">نوع التسجيل</label>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px">'
+    +'<button type="button" class="pill f sm" id="gs-mode-live" onclick="setGuestMode(\'live\')">بدء مؤقت الآن</button>'
+    +'<button type="button" class="pill sv sm" id="gs-mode-done" onclick="setGuestMode(\'done\')">جلسة مكتملة فوراً</button>'
+    +'</div>'
+    +'<div id="gs-done-box" style="display:none;margin-top:6px">'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">'
+    +'<div><label class="mu" style="display:block;font-weight:700;margin-bottom:2px">التاريخ</label><input class="fld" id="gs-date" type="date" value="'+esc(today)+'" style="margin:0;direction:ltr;padding:7px"></div>'
+    +'<div><label class="mu" style="display:block;font-weight:700;margin-bottom:2px">البداية</label><input class="fld" id="gs-start" type="time" value="17:00" style="margin:0;direction:ltr;padding:7px"></div>'
+    +'<div><label class="mu" style="display:block;font-weight:700;margin-bottom:2px">المدة (س)</label><input class="fld" id="gs-hrs" type="number" step="0.25" min="0.25" max="12" value="1" style="margin:0;direction:ltr;padding:7px"></div>'
+    +'</div></div>'
+    +'<input class="fld" id="gs-note" placeholder="ملاحظة (اختياري)" style="margin:8px 0 10px">'
+    +'<button class="pill f btn-full" onclick="submitGuestSession()">حفظ / بدء جلسة الضيف</button>'
+    +'<button class="back" onclick="closeSheet()">إلغاء</button>');
+  window._guestMode='live';
+}
+function setGuestMode(m){
+  window._guestMode=m;
+  var b1=document.getElementById('gs-mode-live'),b2=document.getElementById('gs-mode-done'),box=document.getElementById('gs-done-box');
+  if(b1)b1.className='pill sm '+(m==='live'?'f':'sv');
+  if(b2)b2.className='pill sm '+(m==='done'?'f':'sv');
+  if(box)box.style.display=(m==='done'?'block':'none');
+}
+function submitGuestSession(){
+  var isAdm=!!st.adminUnlocked;
+  var name=(($('#gs-name')&&$('#gs-name').value)||'').trim();
+  if(!name){toast('أدخل اسم الطالب المؤقت');return}
+  var price=Math.max(0,Math.round(Number(($('#gs-price')&&$('#gs-price').value)||0)));
+  if(price<=0){toast('أدخل السعر المخصّص للجلسة (ل.س)');return}
+  var sub=($('#gs-sub')&&$('#gs-sub').value)||'متابعة';
+  var tid=isAdm?(($('#gs-tid')&&$('#gs-tid').value)||st.currentTeacherId):st.currentTeacherId;
+  var tr=getTeacher(tid);
+  if(!tr){toast('اختر أستاذاً صحيحاً');return}
+  var rawNote=(($('#gs-note')&&$('#gs-note').value)||'').trim();
+  var notes='[طالب مؤقت]'+(rawNote?' '+rawNote:'');
+  var guestId=genUid('GUEST');
+  var mode=window._guestMode||'live';
+  if(mode==='live'){
+    var now=new Date();
+    var log={
+      logId:genUid('LOG'),date:fmtDate(now),studentId:guestId,studentName:name,isGuest:true,customPrice:price,
+      teacherId:tr.id,teacherName:tr.name,sessionType:sub,
+      checkInTs:now.getTime(),checkOutTs:null,checkInStr:fmtTime(now),checkOutStr:'',
+      hours:0,groupSize:1,alarmMinutes:0,alarmAtTs:null,status:'active',notes:notes,_unsynced:true
+    };
+    st.logs.unshift(log);saveState();closeSheet();go(0);
+    pushToSheet({action:'sync_log',logId:log.logId,date:log.date,studentId:guestId,studentName:name,isGuest:true,customPrice:price,teacher:tr.name,teacherName:tr.name,sessionType:sub,checkIn:log.checkInStr,checkOut:'',groupSize:1,status:'نشط',notes:notes});
+    toast('بدأ المؤقت للضيف '+name+' ('+fmtNum(price)+' ل.س)');
+  }else{
+    var dateStr=($('#gs-date')&&$('#gs-date').value)||fmtDate(new Date());
+    var startStr=($('#gs-start')&&$('#gs-start').value)||'17:00';
+    var hrs=Math.max(0.25,Math.min(12,Number(($('#gs-hrs')&&$('#gs-hrs').value)||1)));
+    var endStr=calcMissedEndStr(startStr,hrs);
+    var dt=new Date(dateStr+'T'+startStr+':00');
+    var startTs=isNaN(dt.getTime())?Date.now():dt.getTime();
+    var tc=calcTeacherPay(price,hrs,null,tr,sub);
+    var log={
+      logId:genUid('LOG'),date:dateStr,studentId:guestId,studentName:name,isGuest:true,customPrice:price,
+      teacherId:tr.id,teacherName:tr.name,sessionType:sub,
+      checkInTs:startTs,checkOutTs:startTs+Math.round(hrs*3600000),checkInStr:startStr,checkOutStr:endStr,
+      hours:hrs,groupSize:1,alarmMinutes:0,alarmAtTs:null,status:'completed',notes:notes,
+      studentCharge:price,teacherPay:tc.pay,teacherPayMode:tc.mode,teacherPayValue:tc.value,_unsynced:true
+    };
+    st.logs.unshift(log);saveState();closeSheet();render();
+    pushToSheet({action:'checkout',logId:log.logId,date:dateStr,studentId:guestId,studentName:name,isGuest:true,customPrice:price,teacher:tr.name,teacherName:tr.name,sessionType:sub,checkIn:startStr,checkOut:endStr,hours:hrs,groupSize:1,status:'مكتمل',studentCharge:price,teacherPay:tc.pay,teacherRate:tc.rate,notes:notes});
+    toast('تم تسجيل جلسة الضيف '+name+' ('+fmtNum(price)+' ل.س)');
+  }
+}
+
+// === Named Group Session (independent row & account per student!) ===
+function openGroupSessionSheet(){
+  var isAdm=!!st.adminUnlocked;
+  var today=fmtDate(new Date());
+  var subOpts=SUBJECTS.map(function(sub){return '<option value="'+esc(sub)+'">'+esc(sub)+'</option>';}).join('');
+  var trRow='';
+  if(isAdm){
+    var trOpts=(st.teachers||[]).map(function(t){
+      return '<option value="'+esc(t.id)+'"'+(t.id==st.currentTeacherId?' selected':'')+'>'+esc(t.name)+'</option>';
+    }).join('');
+    trRow='<label class="mu" style="display:block;font-weight:700;margin:6px 0 3px">الأستاذ</label><select class="fld" id="gp-tid" style="margin:0">'+trOpts+'</select>';
+  }
+  var stuOpts='<option value="">— ضيف جديد (اكتب اسمه) —</option>'+(st.students||[]).map(function(s){
+    return '<option value="'+esc(s.id)+'">'+esc(s.name)+' ('+esc(s.id)+')</option>';
+  }).join('');
+  window._gpStuOpts=stuOpts;
+  openSheet('<b>تسجيل جلسة جماعية بالأسماء</b>'
+    +'<span class="mu">كل طالب بينزل بصف مستقل في سجل الحضور مربوطين بوسم مجموعة واحد، حتى تعرف حساب كل واحد لحاله</span>'
+    +trRow
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px">'
+    +'<div><label class="mu" style="display:block;font-weight:700;margin-bottom:3px">المادة</label><select class="fld" id="gp-sub" style="margin:0">'+subOpts+'</select></div>'
+    +'<div><label class="mu" style="display:block;font-weight:700;margin-bottom:3px">السعر الافتراضي للطالب</label><input class="fld" id="gp-defp" type="number" min="0" value="25000" style="margin:0;direction:ltr"></div>'
+    +'</div>'
+    +'<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:6px">'
+    +'<div><label class="mu" style="display:block;font-weight:700;margin-bottom:2px">التاريخ</label><input class="fld" id="gp-date" type="date" value="'+esc(today)+'" style="margin:0;direction:ltr;padding:7px"></div>'
+    +'<div><label class="mu" style="display:block;font-weight:700;margin-bottom:2px">البداية</label><input class="fld" id="gp-start" type="time" value="17:00" style="margin:0;direction:ltr;padding:7px"></div>'
+    +'<div><label class="mu" style="display:block;font-weight:700;margin-bottom:2px">المدة (س)</label><input class="fld" id="gp-hrs" type="number" step="0.25" min="0.25" max="12" value="1.5" style="margin:0;direction:ltr;padding:7px"></div>'
+    +'</div>'
+    +'<div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 4px"><b style="font-size:13px">الطلاب المشاركون</b><button type="button" class="pill sv sm" onclick="addGroupMemberRow()">+ إضافة طالب</button></div>'
+    +'<div id="gp-rows" style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;margin-bottom:10px"></div>'
+    +'<button class="pill f btn-full" onclick="submitGroupSession()">حفظ الجلسة الجماعية</button>'
+    +'<button class="back" onclick="closeSheet()">إلغاء</button>');
+  addGroupMemberRow();
+  addGroupMemberRow();
+}
+function addGroupMemberRow(){
+  var box=document.getElementById('gp-rows');if(!box)return;
+  var defP=($('#gp-defp')&&$('#gp-defp').value)||'25000';
+  var row=document.createElement('div');
+  row.className='gp-row';
+  row.style.cssText='display:grid;grid-template-columns:1.1fr 1fr 0.75fr auto;gap:4px;align-items:center';
+  row.innerHTML='<select class="fld gp-sid" style="margin:0;padding:6px;font-size:12px" onchange="var inp=this.parentNode.querySelector(\'.gp-gname\');inp.style.display=this.value?\'none\':\'block\'">'+(window._gpStuOpts||'')+'</select>'
+    +'<input class="fld gp-gname" placeholder="اسم الضيف" style="margin:0;padding:6px;font-size:12px">'
+    +'<input class="fld gp-price" type="number" min="0" value="'+esc(defP)+'" placeholder="المبلغ" style="margin:0;padding:6px;font-size:12px;direction:ltr">'
+    +'<button type="button" class="pill sv sm" style="padding:6px 8px" onclick="this.parentNode.remove()">×</button>';
+  box.appendChild(row);
+}
+function submitGroupSession(){
+  var isAdm=!!st.adminUnlocked;
+  var tid=isAdm?(($('#gp-tid')&&$('#gp-tid').value)||st.currentTeacherId):st.currentTeacherId;
+  var tr=getTeacher(tid);
+  if(!tr){toast('اختر أستاذاً صحيحاً');return}
+  var sub=($('#gp-sub')&&$('#gp-sub').value)||'متابعة';
+  var dateStr=($('#gp-date')&&$('#gp-date').value)||fmtDate(new Date());
+  var startStr=($('#gp-start')&&$('#gp-start').value)||'17:00';
+  var hrs=Math.max(0.25,Math.min(12,Number(($('#gp-hrs')&&$('#gp-hrs').value)||1.5)));
+  var endStr=calcMissedEndStr(startStr,hrs);
+  var dt=new Date(dateStr+'T'+startStr+':00');
+  var startTs=isNaN(dt.getTime())?Date.now():dt.getTime();
+  var rowEls=document.querySelectorAll('#gp-rows .gp-row');
+  var members=[];
+  rowEls.forEach(function(r){
+    var sid=(r.querySelector('.gp-sid')||{}).value||'';
+    var gname=((r.querySelector('.gp-gname')||{}).value||'').trim();
+    var price=Math.max(0,Math.round(Number((r.querySelector('.gp-price')||{}).value||0)));
+    if(sid){
+      var s=findStudent(sid);
+      if(s)members.push({isGuest:false,id:s.id,name:s.name,stu:s,price:price});
+    }else if(gname){
+      members.push({isGuest:true,id:genUid('GUEST'),name:gname,stu:null,price:price});
+    }
+  });
+  if(!members.length){toast('أضف طالباً واحداً على الأقل');return}
+  var grpTag=genUid('GRP');
+  var grpCount=members.length;
+  var totalSum=0;
+  members.forEach(function(m){
+    var notes='[مجموعة: '+grpTag+' | '+grpCount+' طلاب]'+(m.isGuest?' [ضيف]':'');
+    var tc=calcTeacherPay(m.price,hrs,m.stu,tr,sub);
+    var log={
+      logId:genUid('LOG'),date:dateStr,studentId:m.id,studentName:m.name,isGuest:m.isGuest,customPrice:m.price,
+      useCustomPrice:true,teacherId:tr.id,teacherName:tr.name,sessionType:sub,
+      checkInTs:startTs,checkOutTs:startTs+Math.round(hrs*3600000),checkInStr:startStr,checkOutStr:endStr,
+      hours:hrs,groupSize:grpCount,alarmMinutes:0,alarmAtTs:null,status:'completed',notes:notes,
+      studentCharge:m.price,teacherPay:tc.pay,teacherPayMode:tc.mode,teacherPayValue:tc.value,_unsynced:true
+    };
+    totalSum+=m.price;
+    st.logs.unshift(log);
+    pushToSheet({
+      action:'checkout',logId:log.logId,date:dateStr,studentId:m.id,studentName:m.name,
+      isGuest:m.isGuest,customPrice:m.price,useCustomPrice:true,
+      teacher:tr.name,teacherName:tr.name,sessionType:sub,checkIn:startStr,checkOut:endStr,
+      hours:hrs,groupSize:grpCount,status:'مكتمل',studentCharge:m.price,teacherPay:tc.pay,teacherRate:tc.rate,notes:notes
+    });
+  });
+  saveState();closeSheet();render();
+  toast('تم تسجيل المجموعة ('+grpCount+' طلاب • المجموع '+fmtNum(totalSum)+' ل.س) ✓');
+}
+
 function viewAdmin(){
   if(!st.adminUnlocked){
     return '<div class="fr" style="text-align:center;margin-top:24px"><h2>لوحة المدير</h2><p class="mu">مخصصة للإدارة لعرض التوزيع المالي وتسجيل الدفعات وسجل التدقيق</p><button class="pill f btn-full" style="margin-top:10px" onclick="openAdminPass()">فتح بكلمة مرور المدير</button></div>';
