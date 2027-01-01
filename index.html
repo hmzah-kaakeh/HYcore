@@ -249,7 +249,7 @@ nav .mid.on span{color:var(--ac2)}
 .dk-filters{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .dk-chip{border:1px solid var(--ln);background:var(--s1);color:var(--mu);border-radius:99px;padding:4px 11px;font-size:11px;font-weight:700;cursor:pointer}
 .dk-chip.on{background:var(--ac);color:#FFFFFF;border-color:var(--ac)}
-.dk-quick{display:none}
+.dk-quick{display:flex;align-items:center;gap:6px;flex-wrap:wrap;width:100%;margin-top:8px}.dk-quick .pill{font-size:12px;padding:7px 11px}
 .dk-hero-row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
 
 /* === FULL DESKTOP WORKSPACE (>= 900px) === */
@@ -308,7 +308,7 @@ nav .mid.on span{color:var(--ac2)}
   .dk-grid2{grid-template-columns:1.4fr 1fr;gap:16px}
   .dk-grid2.eq{grid-template-columns:1fr 1fr}
   .dk-cards{grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
-  .dk-quick{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .dk-quick{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:auto;margin-top:0}.dk-quick .pill{font-size:13px;padding:8px 14px}
   .hero{padding:6px 0 12px;margin-bottom:8px}
   .hero .tg{font-size:26px}
   .hero:after{display:none}
@@ -564,6 +564,24 @@ function setSyncUI(cls,txt){
   if(b)b.className='sync-pill '+(cls||'');
   if(t)t.textContent=txt;
 }
+function stripPauseTags(notes){
+  return String(notes||'').replace(/\s*\|?\s*\[PAUSED:\d+\|PMS:\d+\]/g,'').replace(/\s*\|?\s*\[PMS:\d+\]/g,'').replace(/^\s*\|\s*/,'').trim();
+}
+function applyPauseFromNotes(log){
+  if(!log||!log.notes)return log;
+  var n=String(log.notes||'');
+  var mp=/\[PAUSED:(\d+)\|PMS:(\d+)\]/.exec(n);
+  if(mp){log.isPaused=true;log.pauseStartTs=Number(mp[1]);log.pausedMs=Number(mp[2]);return log;}
+  var mr=/\[PMS:(\d+)\]/.exec(n);
+  if(mr){log.isPaused=false;log.pauseStartTs=null;log.pausedMs=Number(mr[1]);return log;}
+  return log;
+}
+function buildPauseTag(log){
+  var pms=Math.max(0,Math.round(Number(log.pausedMs||0)));
+  if(log.isPaused&&log.pauseStartTs)return '[PAUSED:'+Math.round(log.pauseStartTs)+'|PMS:'+pms+']';
+  if(pms>0)return '[PMS:'+pms+']';
+  return '';
+}
 function mergeRemoteLogs(remoteLogs){
   if(!Array.isArray(remoteLogs))return;
   var localMap={};
@@ -572,12 +590,15 @@ function mergeRemoteLogs(remoteLogs){
     var loc=localMap[rl.logId];
     if(loc){
       // Keep local alarm metadata if session is still active
-      return Object.assign({},loc,rl,{
+      var mergedLog=Object.assign({},loc,rl,{
         alarmMinutes:loc.alarmMinutes||0,
         alarmAtTs:loc.alarmAtTs||0,
         checkInTs:rl.status=='active'&&loc.checkInTs?loc.checkInTs:(rl.checkInTs||loc.checkInTs||Date.now())
       });
+      if(rl.status=='active')applyPauseFromNotes(mergedLog);
+      return mergedLog;
     }
+    if(rl.status=='active')applyPauseFromNotes(rl);
     return rl;
   });
   // Google Sheet is the source of truth: ONLY keep a missing local log if it is genuinely still in the pending upload queue
@@ -1148,8 +1169,7 @@ function viewHome(){
           +'<div class="row2" style="margin-top:12px">'
           +'<button class="pill f" data-lid="'+esc(l.logId)+'" onclick="checkoutSession(this.dataset.lid)">إنهاء وخروج</button>'
           +'<button class="pill sv" data-lid="'+esc(l.logId)+'" onclick="togglePauseSession(this.dataset.lid)">'+(l.isPaused?'▶ استئناف':'⏸ إيقاف مؤقت')+'</button>'
-          +'<button class="pill sv" data-lid="'+esc(l.logId)+'" onclick="triggerSessionAlarm(this.dataset.lid)">منبّه الموبايل</button>'
-          +'<button class="pill sv" data-ts="'+(l.alarmAtTs||Date.now()+3600000)+'" data-sname="'+esc(s?s.name:'')+'" data-stype="'+esc(l.sessionType)+'" onclick="openNativeAlarm(Number(this.dataset.ts),this.dataset.sname,this.dataset.stype)">منبّه الساعة</button>'
+          +'<button class="pill sv" data-lid="'+esc(l.logId)+'" onclick="openAlarmSheet(this.dataset.lid)">منبّه الجلسة</button>'
           +'</div></div>';
       }).join('')+'</div>';
     }else{
@@ -1205,7 +1225,7 @@ function viewHome(){
         +'<div class="row2" style="margin-top:12px">'
         +'<button class="pill f" data-lid="'+esc(l.logId)+'" onclick="checkoutSession(this.dataset.lid)">إنهاء وخروج</button>'
         +'<button class="pill sv" data-lid="'+esc(l.logId)+'" onclick="togglePauseSession(this.dataset.lid)">'+(l.isPaused?'▶ استئناف':'⏸ إيقاف مؤقت')+'</button>'
-        +'<button class="pill sv" data-ts="'+(l.alarmAtTs||Date.now()+3600000)+'" data-sname="'+esc(s?s.name:(l.studentName||l.studentId))+'" data-stype="'+esc(l.sessionType)+'" onclick="openNativeAlarm(Number(this.dataset.ts),this.dataset.sname,this.dataset.stype)">منبّه الساعة</button>'
+        +'<button class="pill sv" data-lid="'+esc(l.logId)+'" onclick="openAlarmSheet(this.dataset.lid)">منبّه الجلسة</button>'
         +'</div></div>';
     }).join('')+'</div>';
   }else{
@@ -1577,7 +1597,7 @@ function checkoutSession(logId){
   var mins=Math.max(1,((now.getTime()-log.checkInTs)-totalPausedMs)/60000);
   log.checkOutTs=now.getTime();log.checkOutStr=fmtTime(now);
   log.hours=calcBilledHours(mins);log.pausedMinutes=pausedMinutes;
-  if(pausedMinutes>0){log.notes=((log.notes||'').indexOf('توقف:')===-1?((log.notes?log.notes+' | ':'')+'[توقف: '+pausedMinutes+' د]'):log.notes);}
+  log.notes=stripPauseTags(log.notes);if(pausedMinutes>0){log.notes=((log.notes||'').indexOf('توقف:')===-1?((log.notes?log.notes+' | ':'')+'[توقف: '+pausedMinutes+' د]'):log.notes);}
   var isGPre=!!log.isGuest||(String(log.studentId||'').indexOf('GUEST-')===0);
   var needsAppr=(!st.adminUnlocked&&(isGPre||!!log.useCustomPrice));
   log.status=needsAppr?'pending':'completed';log._unsynced=true;st.activeStudentIds=(st.activeStudentIds||[]).filter(function(x){return x!==log.studentId});
@@ -1729,14 +1749,29 @@ function togglePauseSession(logId){
     log.pausedMs=Number(log.pausedMs||0)+Math.max(0,added);
     log.isPaused=false;
     log.pauseStartTs=null;
-    toast('تم استئناف المؤقت — إجمالي التوقف: '+Math.round(log.pausedMs/60000)+' دقيقة');
+    toast('تم استئناف المؤقت ومزامنته — التوقف: '+Math.round(log.pausedMs/60000)+' د');
   }else{
     log.isPaused=true;
     log.pauseStartTs=now;
-    toast('تم إيقاف المؤقت مؤقتاً (يُخصم تلقائياً عند الإنهاء)');
+    toast('تم إيقاف المؤقت مؤقتاً ومزامنته مع السيرفر ✓');
   }
+  var baseNote=stripPauseTags(log.notes);
+  var pTag=buildPauseTag(log);
+  log.notes=(baseNote&&pTag)?(baseNote+' | '+pTag):(baseNote||pTag);
+  log._unsynced=true;
   saveState();
   render();
+  var s=findStudent(log.studentId);
+  var tr=getTeacher(log.teacherId)||getTeacher(st.currentTeacherId);
+  var isG=!!log.isGuest||(String(log.studentId||'').indexOf('GUEST-')===0);
+  pushToSheet({
+    action:'sync_log',logId:log.logId,date:log.date,
+    studentId:log.studentId,studentName:s?s.name:(log.studentName||log.studentId),
+    isGuest:isG,customPrice:isG?Number(log.customPrice||0):0,
+    teacher:tr?tr.name:'',teacherName:tr?tr.name:'',
+    sessionType:log.sessionType,checkIn:log.checkInStr,checkOut:'',
+    groupSize:log.groupSize||1,status:'نشط',notes:log.notes
+  });
 }
 
 // === One-time Guest Student Session (no registration in الطلاب_والأسعار) ===
@@ -1977,7 +2012,7 @@ function extractSuggestedPrice(l){
 }
 function renderPendingApprovalsCard(){
   var pend=(st.logs||[]).filter(function(l){return l.status==='pending'||String(l.status||'').indexOf('اعتماد')!==-1});
-  if(!pend.length)return '';
+  if(!pend.length)return '<div class="card" style="margin-bottom:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center"><span class="mu" style="font-weight:700">جلسات بانتظار الاعتماد</span><span class="badge">لا توجد طلبات معلّقة (0)</span></div>';
   var rows=pend.map(function(l){
     var s=findStudent(l.studentId);
     var sug=extractSuggestedPrice(l);
@@ -2402,6 +2437,89 @@ function enableNotifs(){
       toast('لم يتم منح إذن الإشعارات');
     }
   });
+}
+function downloadAlarmIcs(targetTs,studentName,sessionType){
+  var d=new Date(targetTs);
+  var msg='HY CORE: انتهت جلسة '+(studentName||'')+' ('+(sessionType||'')+')';
+  var p=function(x){return String(x).padStart(2,'0')};
+  var stamp=d.getUTCFullYear()+p(d.getUTCMonth()+1)+p(d.getUTCDate())+'T'+p(d.getUTCHours())+p(d.getUTCMinutes())+'00Z';
+  var ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//HYCORE//Timer//AR','BEGIN:VEVENT','UID:'+Date.now()+'@hycore','DTSTART:'+stamp,'DTEND:'+stamp,'SUMMARY:'+msg,'BEGIN:VALARM','TRIGGER:-PT0M','ACTION:DISPLAY','DESCRIPTION:'+msg,'END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  var blob=new Blob([ics],{type:'text/calendar;charset=utf-8'}),u=URL.createObjectURL(blob),a2=document.createElement('a');
+  a2.href=u;a2.download='hycore_alarm.ics';document.body.appendChild(a2);a2.click();setTimeout(function(){URL.revokeObjectURL(u);a2.remove()},700);
+  toast('تم تنزيل ملف التذكير (.ics) — افتحه لحفظه بالتقويم مع صوت التنبيه ✓');
+}
+function tryOpenAndroidClock(targetTs,studentName,sessionType){
+  var d=new Date(targetTs),h=d.getHours(),m=d.getMinutes();
+  var msg='HY CORE: '+(studentName||'جلسة')+' ('+(sessionType||'')+')';
+  var isAndroid=/Android/i.test(navigator.userAgent||'');
+  if(!isAndroid){downloadAlarmIcs(targetTs,studentName,sessionType);return;}
+  var url='intent:#Intent;action=android.intent.action.SET_ALARM;i.android.intent.extra.alarm.HOUR='+h+';i.android.intent.extra.alarm.MINUTES='+m+';S.android.intent.extra.alarm.MESSAGE='+encodeURIComponent(msg)+';B.android.intent.extra.alarm.SKIP_UI=false;end';
+  try{
+    window.location.href=url;
+    setTimeout(function(){toast('إذا منع المتصفح فتح الساعة تلقائياً، استخدم زر "تذكير بالتقويم (.ics)" بالأسفل');},1200);
+  }catch(e){
+    downloadAlarmIcs(targetTs,studentName,sessionType);
+  }
+}
+function copyAlarmTime(targetTs,studentName){
+  var d=new Date(targetTs);
+  var hh=String(d.getHours()).padStart(2,'0'),mm=String(d.getMinutes()).padStart(2,'0');
+  var txt='منبّه جلسة '+studentName+' الساعة '+hh+':'+mm;
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){toast('تم النسخ: '+hh+':'+mm+' ✓')}).catch(function(){toast(txt)});
+  }else{toast(txt);}
+}
+function openAlarmSheet(logId){
+  var l=(st.logs||[]).find(function(x){return x&&x.logId==logId});
+  if(!l){toast('الجلسة غير موجودة');return}
+  var s=findStudent(l.studentId);
+  var sName=s?s.name:(l.studentName||l.studentId);
+  var defTarget=l.alarmAtTs&&l.alarmAtTs>Date.now()?l.alarmAtTs:(Date.now()+60*60000);
+  var d=new Date(defTarget);
+  var hhmm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  window._alLogId=logId;window._alName=sName;window._alType=l.sessionType||'متابعة';
+  openSheet('<b>ضبط منبّه الجلسة</b>'
+    +'<span class="mu">الطالب: <b>'+esc(sName)+'</b> ('+esc(window._alType)+')</span>'
+    +'<label class="mu" style="display:block;font-weight:700;margin:10px 0 4px">اختيار سريع بعد:</label>'
+    +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">'
+    +[15,30,45,60,90,120].map(function(m){return '<button type="button" class="pill sv sm" data-m="'+m+'" onclick="setAlarmOffset(Number(this.dataset.m))">'+m+' د</button>';}).join('')
+    +'</div>'
+    +'<label class="mu" style="display:block;font-weight:700;margin:4px 0 3px">أو وقت محدد:</label>'
+    +'<input class="fld" id="al-sheet-time" type="time" value="'+hhmm+'" style="margin:0 0 10px;direction:ltr;font-size:18px;font-weight:800;text-align:center">'
+    +'<div style="display:grid;gap:7px">'
+    +'<button type="button" class="pill f btn-full" onclick="runAlarmAction(\'sw\')">1) تفعيل إشعار التنبيه بالهاتف</button>'
+    +'<button type="button" class="pill sv btn-full" onclick="runAlarmAction(\'ics\')">2) حفظ كتذكير بالتقويم مع صوت (.ics)</button>'
+    +'<button type="button" class="pill sv btn-full" onclick="runAlarmAction(\'clock\')">3) تجربة فتح منبّه الساعة (Android)</button>'
+    +'<button type="button" class="pill sv btn-full" onclick="runAlarmAction(\'copy\')">نسخ الوقت</button>'
+    +'</div>'
+    +'<p class="mu" style="font-size:11px;margin:8px 0 0;line-height:1.5">ملاحظة: متصفحات الموبايل تمنع مواقع الويب من إطلاق رنين بعد إغلاقها، لذلك الخيار رقم <b>(2) التقويم</b> هو الأضمن 100% للرنين على كل الأجهزة.</p>'
+    +'<button class="back" onclick="closeSheet()">إغلاق</button>');
+}
+function setAlarmOffset(mins){
+  var d=new Date(Date.now()+mins*60000);
+  var inp=document.getElementById('al-sheet-time');
+  if(inp)inp.value=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+}
+function runAlarmAction(kind){
+  var inp=document.getElementById('al-sheet-time');
+  var v=(inp&&inp.value)||'';
+  var m=/^(\d{1,2}):(\d{2})$/.exec(v);
+  var d=new Date();
+  if(m){d.setHours(Number(m[1]),Number(m[2]),0,0);if(d.getTime()<=Date.now())d.setDate(d.getDate()+1);}
+  else{d=new Date(Date.now()+60*60000);}
+  var ts=d.getTime();
+  var l=(st.logs||[]).find(function(x){return x&&x.logId==window._alLogId});
+  if(l){l.alarmAtTs=ts;l.alarmMinutes=Math.max(1,Math.round((ts-l.checkInTs)/60000));saveState();}
+  if(kind==='sw'){
+    scheduleSwAlarm(Object.assign({},l||{logId:window._alLogId,sessionType:window._alType},{alarmAtTs:ts}),window._alName);
+    toast('تم ضبط إشعار التنبيه للساعة '+v+' ✓');
+  }else if(kind==='ics'){
+    downloadAlarmIcs(ts,window._alName,window._alType);
+  }else if(kind==='clock'){
+    tryOpenAndroidClock(ts,window._alName,window._alType);
+  }else{
+    copyAlarmTime(ts,window._alName);
+  }
 }
 function triggerSessionAlarm(logId){
   var l=(st.logs||[]).find(function(x){return x&&x.logId==logId});
